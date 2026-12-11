@@ -30,4 +30,19 @@ npm run check
 npm run build
 ```
 
-The first shell requires no database, API keys or production credentials.
+The app runs with no database configured: the landing page shows "no lessons published yet" and
+admin shows a "not configured" notice.
+
+## Lessons and admin
+
+Set these in `.env.local` to turn the app on:
+
+- `DATABASE_URL` — Postgres connection string (Neon serverless in production, any local Postgres
+  for development). Run `npm run migrate` to apply the schema (it skips gracefully without the
+  variable, which is what CI does).
+- `ADMIN_PASSWORD` — the single admin password. `/admin` is the admin panel: create and edit
+  lessons (Understand / Explore / Check / Review sections), publish them, and see learner
+  progress and feedback.
+
+Learners pick a handle in the browser; progress and lesson feedback are stored against that
+handle. There are no learner passwords yet, so treat progress as informal.
