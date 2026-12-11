@@ -1,3 +1,8 @@
+import Link from "next/link";
+import { listPublishedLessons } from "@/lib/domains/lessons";
+
+export const dynamic = "force-dynamic";
+
 const steps = [
   { number: "01", title: "Understand", copy: "Start with the exact question, note or idea that is not making sense yet." },
   { number: "02", title: "Explore", copy: "Work through a visual example and change one assumption at a time." },
@@ -5,7 +10,14 @@ const steps = [
   { number: "04", title: "Review", copy: "See what clicked, what needs another pass and where to continue." },
 ] as const;
 
-export default function Home() {
+export default async function Home() {
+  let lessons: { id: string; slug: string; title: string; topic: string }[] = [];
+  try {
+    lessons = await listPublishedLessons();
+  } catch {
+    lessons = [];
+  }
+
   return (
     <main>
       <header className="topbar">
@@ -23,12 +35,26 @@ export default function Home() {
           Bring a course note, a problem or one confusing idea. PHYSI Learn guides you through understanding,
           exploration, a quick check and a useful review.
         </p>
-        <form className="questionCard" action="#learning-loop">
-          <label htmlFor="question">What do you want to understand?</label>
-          <textarea id="question" name="question" rows={4} placeholder="For example: Why does increasing voltage make a lamp brighter?" required />
-          <button className="primary focus" type="submit">Start learning</button>
+        <div className="questionCard">
+          <p className="questionCardLabel">Start from a published lesson</p>
+          {lessons.length === 0 ? (
+            <p className="notice">
+              No lessons published yet. Once an admin publishes lessons they will appear here.
+            </p>
+          ) : (
+            <ul className="lessonList">
+              {lessons.map((lesson) => (
+                <li key={lesson.id}>
+                  <Link className="focus lessonEntry" href={`/lesson/${lesson.slug}`}>
+                    <span>{lesson.title}</span>
+                    {lesson.topic ? <span className="monoDim">{lesson.topic}</span> : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="notice">AI explanations can be wrong. Check important work against your course material or lecturer.</p>
-        </form>
+        </div>
       </section>
 
       <section id="learning-loop" className="loop" aria-labelledby="loop-title">
