@@ -26,24 +26,68 @@ type FeedbackRow = {
   created_at: string;
 };
 
+type SystemStatus = {
+  database_url_set: boolean;
+  database_connected: boolean;
+  admin_password_set: boolean;
+  ai_url_set: boolean;
+  ai_key_set: boolean;
+  ai_model_set: boolean;
+  lessons_total: number | null;
+  lessons_published: number | null;
+  learners_total: number | null;
+};
+
+type StatusRow = {
+  label: string;
+  ok: boolean;
+  hint: string;
+};
+
+function statusRows(s: SystemStatus): StatusRow[] {
+  const aiReady = s.ai_url_set && s.ai_key_set && s.ai_model_set;
+  return [
+    {
+      label: "Database — Neon Postgres",
+      ok: s.database_url_set && s.database_connected,
+      hint: s.database_url_set
+        ? "DATABASE_URL is set but the ledger did not answer — check the connection string, then redeploy."
+        : "Set DATABASE_URL on Vercel (Production + Preview), then redeploy.",
+    },
+    {
+      label: "Admin password",
+      ok: s.admin_password_set,
+      hint: "Set ADMIN_PASSWORD on Vercel (Production + Preview), then redeploy.",
+    },
+    {
+      label: "AI tutor — provider",
+      ok: aiReady,
+      hint: "Set AI_API_URL, AI_API_KEY and AI_MODEL on Vercel when you want the AI tutor (TOM-12).",
+    },
+  ];
+}
+
 export default function AdminPage() {
   const [lessons, setLessons] = useState<LessonRow[]>([]);
   const [learners, setLearners] = useState<LearnerRow[]>([]);
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
+  const [system, setSystem] = useState<SystemStatus | null>(null);
   const [degraded, setDegraded] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [l, o] = await Promise.all([
+    const [l, o, sys] = await Promise.all([
       fetch("/api/admin/lessons", { cache: "no-store" }).then((r) => r.json()).catch(() => null),
       fetch("/api/admin/learners", { cache: "no-store" }).then((r) => r.json()).catch(() => null),
+      fetch("/api/admin/system", { cache: "no-store" }).then((r) => r.json()).catch(() => null),
     ]);
     if (l?.ok) setLessons(l.lessons);
     if (o?.ok) {
       setLearners(o.learners);
       setFeedback(o.feedback);
     }
+    if (sys?.ok) setSystem(sys.system);
     if ((l && !l.ok && l.error?.includes("not configured")) || (o && !o.ok && o.error?.includes("not configured"))) {
       setDegraded(true);
     }
@@ -108,6 +152,31 @@ export default function AdminPage() {
             <code>npm run migrate</code>, then reload.
           </p>
         </div>
+      )}
+
+      {system && (
+        <section className="adminCard" aria-labelledby="system-title">
+          <h2 id="system-title">System status</h2>
+          <p className="notice">
+            What this school runs on. Values never leave the server — only whether each thing is set.
+          </p>
+          <ul className="statusList">
+            {statusRows(system).map((row) => (
+              <li key={row.label} className="statusRow">
+                <span className={`tag ${row.ok ? "tagLime" : "tagCoral"}`}>{row.ok ? "configured" : "missing"}</span>
+                <div>
+                  <strong>{row.label}</strong>
+                  {!row.ok && <p>{row.hint}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="monoDim">
+            {system.lessons_total === null
+              ? "Ledger counts unavailable."
+              : `${system.lessons_published}/${system.lessons_total} lessons published · ${system.learners_total} learners enrolled`}
+          </p>
+        </section>
       )}
 
       <section className="adminCard" aria-labelledby="lessons-title">
