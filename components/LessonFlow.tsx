@@ -17,7 +17,7 @@ export type LessonData = {
 const STAGES = ["Understand", "Explore", "Check", "Review"] as const;
 type Stage = (typeof STAGES)[number];
 
-function AskTutor({ slug }: { slug: string }) {
+function AskTutor({ slug, stage }: { slug: string; stage: Stage }) {
   const [question, setQuestion] = useState("");
   const [reply, setReply] = useState("");
   const [unverified, setUnverified] = useState(false);
@@ -34,7 +34,7 @@ function AskTutor({ slug }: { slug: string }) {
       const res = await fetch("/api/ai/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, question: question.slice(0, 600) }),
+        body: JSON.stringify({ slug, stage: stage.toLowerCase(), question: question.slice(0, 600) }),
       });
       const j = await res.json();
       if (j.ok) {
@@ -253,7 +253,7 @@ export default function LessonFlow({ lesson }: { lesson: LessonData }) {
             <p key={i}>{p}</p>
           ))}
           {!lesson.explore_md && <p className="notice">This part has not been written yet.</p>}
-          <AskTutor slug={lesson.slug} />
+          <AskTutor slug={lesson.slug} stage={stage} />
         </section>
       )}
 
@@ -275,6 +275,7 @@ export default function LessonFlow({ lesson }: { lesson: LessonData }) {
             </p>
           )}
           {!lesson.check_question && <p className="notice">No check question in this lesson yet.</p>}
+          <AskTutor slug={lesson.slug} stage={stage} />
         </section>
       )}
 
@@ -304,6 +305,7 @@ export default function LessonFlow({ lesson }: { lesson: LessonData }) {
               </button>
             ))}
           </div>
+          <AskTutor slug={lesson.slug} stage={stage} />
         </section>
       )}
 
