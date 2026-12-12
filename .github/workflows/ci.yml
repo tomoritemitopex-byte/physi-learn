@@ -1,0 +1,23 @@
+name: PHYSI Learn checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+        env:
+          # migrate.mjs skips cleanly without a database; the build must not
+          # need one, but the empty env keeps any accidental call honest.
+          DATABASE_URL: ""
