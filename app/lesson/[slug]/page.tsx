@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import LessonFlow from "@/components/LessonFlow";
+import Script from "next/script";
+import ElmLessonFlow from "@/components/ElmLessonFlow";
 import { getLessonBySlug } from "@/lib/domains/lessons";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function LessonPage({ params }: { params: { slug: string } 
         <h1>{lesson.title}</h1>
       </section>
 
-      <LessonFlow
+      <ElmLessonFlow
         lesson={{
           slug: lesson.slug,
           title: lesson.title,
