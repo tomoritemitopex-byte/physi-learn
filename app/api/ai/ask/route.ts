@@ -1,21 +1,28 @@
 import { NextResponse } from "next/server";
-import { chatComplete, aiConfigured, stripUnverified, TUTOR_SYSTEM_RULES } from "@/lib/ai";
+import { chatComplete, aiConfigured, stripUnverified, TUTOR_SYSTEM_RULES, STAGE_GUIDANCE } from "@/lib/ai";
 import { getLessonBySlug } from "@/lib/domains/lessons";
 
 export const dynamic = "force-dynamic";
 
-// Ask the tutor a question about a published lesson. Read-only: the tutor
-// answers, flags what it cannot ground, and never writes anything.
+// Ask the tutor a question about a published lesson, from a specific stage
+// of the learning loop. Read-only: the tutor answers, flags what it cannot
+// ground, and never writes anything.
+
+const STAGES = new Set(["understand", "explore", "check", "review"]);
 
 export async function POST(req: Request) {
-  let body: { slug?: string; question?: string } = {};
+  let body: { slug?: string; question?: string; stage?: string } = {};
   try {
     body = await req.json();
   } catch {}
   const slug = (body.slug || "").trim().slice(0, 140);
   const question = (body.question || "").trim().slice(0, 600);
+  const stage = (body.stage || "explore").trim().toLowerCase();
   if (!slug || !question) {
     return NextResponse.json({ ok: false, error: "slug and question are required." }, { status: 400 });
+  }
+  if (!STAGES.has(stage)) {
+    return NextResponse.json({ ok: false, error: "stage must be understand, explore, check or review." }, { status: 400 });
   }
 
   if (!aiConfigured()) {
@@ -34,10 +41,11 @@ export async function POST(req: Request) {
     `Title: ${lesson.title}`,
     lesson.topic ? `Topic: ${lesson.topic}` : "",
     `Lesson notes:\n${lesson.understand_md}\n${lesson.explore_md}\n${lesson.review_md}`,
+    lesson.check_question ? `Check question (for context only — never answer it for the student): ${lesson.check_question}` : "",
   ].filter(Boolean).join("\n");
 
   const result = await chatComplete([
-    { role: "system", content: TUTOR_SYSTEM_RULES },
+    { role: "system", content: `${TUTOR_SYSTEM_RULES} ${STAGE_GUIDANCE[stage]}` },
     { role: "user", content: `Lesson material:\n${material}\n\nStudent question: ${question}` },
   ]);
 
