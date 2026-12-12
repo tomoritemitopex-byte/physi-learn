@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 type ElmLoginApp = {
   ports: {
     navigateHome: {
-      subscribe: (callback: () => void) => { unsubscribe: () => void };
+      subscribe: (callback: () => void) => void;
+    unsubscribe: (callback: () => void) => void;
     };
   };
 };
@@ -24,13 +25,14 @@ export default function ElmLogin() {
 
     const app = elm.Login.init({ node: holder });
 
-    const subscription = app.ports.navigateHome.subscribe(() => {
+    const onNavigateHome = () => {
       router.push("/");
       router.refresh();
-    });
+    };
+    app.ports.navigateHome.subscribe(onNavigateHome);
 
     return () => {
-      subscription.unsubscribe();
+      app.ports.navigateHome.unsubscribe(onNavigateHome);
     };
   }, [router]);
 
