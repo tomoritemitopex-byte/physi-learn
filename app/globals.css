@@ -64,6 +64,10 @@ footer { display:flex; justify-content:space-between; gap:20px; padding:28px cla
 .danger { border: 3px solid var(--ink); background: var(--coral); color: var(--ink); font-weight: 900; padding: 9px 14px; cursor: pointer; }
 .feedbackList { list-style: none; padding: 0; display: grid; gap: 12px; }
 .feedbackList li { border-left: 4px solid var(--lime); padding-left: 12px; }
+.statusList { list-style: none; padding: 0; display: grid; gap: 12px; margin: 12px 0; }
+.statusRow { display: flex; align-items: flex-start; gap: 12px; }
+.statusRow .tag { flex-shrink: 0; min-width: 110px; text-align: center; }
+.statusRow p { margin: 4px 0 0; font-size: .85rem; color: #a9bbc4; }
 .editorHead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .editorGrid { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 4px 16px; align-items: start; }
 .editorGrid .fieldLabel { margin: 16px 0 0; }
