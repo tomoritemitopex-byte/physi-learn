@@ -13,7 +13,8 @@ type ElmLandingProps = {
 type ElmApp = {
   ports: {
     reloadPage: {
-      subscribe: (callback: () => void) => { unsubscribe: () => void };
+      subscribe: (callback: () => void) => void;
+    unsubscribe: (callback: () => void) => void;
     };
   };
 };
@@ -34,12 +35,13 @@ export default function ElmLanding({ dbDown, lessons }: ElmLandingProps) {
       flags: { dbDown, lessons },
     });
 
-    const subscription = app.ports.reloadPage.subscribe(() => {
+    const onReloadPage = () => {
       router.refresh();
-    });
+    };
+    app.ports.reloadPage.subscribe(onReloadPage);
 
     return () => {
-      subscription.unsubscribe();
+      app.ports.reloadPage.unsubscribe(onReloadPage);
     };
   }, [dbDown, lessons, router]);
 

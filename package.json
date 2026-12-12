@@ -9,7 +9,7 @@
     "check": "tsc --noEmit",
     "migrate": "node scripts/migrate.mjs",
     "test:props": "node --test tests/*.test.mjs",
-    "build:elm": "elm make elm-src/Landing.elm --optimize --output=public/elm/landing.js && elm make elm-src/Login.elm --optimize --output=public/elm/login.js",
+    "build:elm": "elm make elm-src/Landing.elm --optimize --output=public/elm/landing.js && elm make elm-src/Login.elm --optimize --output=public/elm/login.js && elm make elm-src/Admin.elm --optimize --output=public/elm/admin.js && elm make elm-src/AdminLogin.elm --optimize --output=public/elm/adminLogin.js",
     "prebuild": "npm run build:elm"
   },
   "dependencies": {
