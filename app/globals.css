@@ -102,3 +102,15 @@ footer { display:flex; justify-content:space-between; gap:20px; padding:28px cla
 .lessonList { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .lessonEntry { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; border: 3px solid var(--ink); background: #fff; color: var(--ink); font-weight: 800; padding: 12px 14px; text-decoration: none; }
 .lessonEntry:hover { background: var(--lime); }
+
+.skeleton { display:block; position:relative; overflow:hidden; height:22px; border:3px solid var(--ink); background:#d8ded5; }
+.skeleton::after { content:""; position:absolute; inset:0; transform:translateX(-100%); background:linear-gradient(90deg, transparent, rgba(23,28,24,.22), transparent); animation:physi-shimmer 1.4s infinite; }
+.skeleton--night { border-color:var(--paper); background:#232a25; height:26px; }
+@keyframes physi-shimmer { 100% { transform:translateX(100%); } }
+.loadingText { color:var(--muted); font-size:.85rem; margin:6px 0 10px; }
+.errorPanel { border:3px solid var(--coral); background:#fff; color:var(--ink); padding:16px; box-shadow:6px 6px 0 var(--coral); }
+.errorPanelTitle { font-weight:900; margin:0 0 4px; }
+.errorCard { border:4px solid var(--paper); background:var(--night); box-shadow:10px 10px 0 var(--coral); padding:clamp(24px,4vw,40px); }
+.errorActions { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:18px; }
+.errorLink { display:inline-block; }
+.retryButton { width:auto; }
