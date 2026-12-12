@@ -5,3 +5,8 @@ out
 !.env.example
 *.log
 .DS_Store
+
+# elm
+elm-stuff/
+public/elm/
+tsconfig.tsbuildinfo
