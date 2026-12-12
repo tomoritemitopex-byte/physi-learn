@@ -14,14 +14,8 @@ export type Lesson = {
   updated_at: string;
 };
 
-export function slugify(title: string): string {
-  const base = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-  return base || `lesson-${Date.now()}`;
-}
+export { slugify } from "@/lib/slugify";
+import { slugify } from "@/lib/slugify";
 
 export async function listLessons(): Promise<Lesson[]> {
   const sql = getSql();

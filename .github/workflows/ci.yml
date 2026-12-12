@@ -16,6 +16,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
+      - name: Property-based tests (fast-check)
+        run: npm run test:props
       - run: npm run build
         env:
           # migrate.mjs skips cleanly without a database; the build must not
