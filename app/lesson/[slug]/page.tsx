@@ -6,12 +6,7 @@ import { getLessonBySlug } from "@/lib/domains/lessons";
 export const dynamic = "force-dynamic";
 
 export default async function LessonPage({ params }: { params: { slug: string } }) {
-  let lesson = null;
-  try {
-    lesson = await getLessonBySlug(params.slug);
-  } catch {
-    lesson = null;
-  }
+  const lesson = await getLessonBySlug(params.slug);
   if (!lesson) notFound();
 
   return (

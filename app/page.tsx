@@ -1,4 +1,5 @@
 import Link from "next/link";
+import RetryButton from "@/components/RetryButton";
 import { listPublishedLessons } from "@/lib/domains/lessons";
 
 export const dynamic = "force-dynamic";
@@ -12,10 +13,11 @@ const steps = [
 
 export default async function Home() {
   let lessons: { id: string; slug: string; title: string; topic: string }[] = [];
+  let dbDown = false;
   try {
     lessons = await listPublishedLessons();
   } catch {
-    lessons = [];
+    dbDown = true;
   }
 
   return (
@@ -37,7 +39,15 @@ export default async function Home() {
         </p>
         <div className="questionCard">
           <p className="questionCardLabel">Start from a published lesson</p>
-          {lessons.length === 0 ? (
+          {dbDown ? (
+            <div className="errorPanel" role="alert">
+              <p className="errorPanelTitle">The lesson library is not responding right now.</p>
+              <p className="notice">
+                This is usually a connection hiccup — nothing is lost. Check your connection, then try again.
+              </p>
+              <RetryButton />
+            </div>
+          ) : lessons.length === 0 ? (
             <p className="notice">
               No lessons published yet. Once an admin publishes lessons they will appear here.
             </p>
