@@ -22,6 +22,8 @@ export default function LessonEditorPage({ params }: { params: { id: string } })
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [draftMsg, setDraftMsg] = useState("");
 
   useEffect(() => {
     fetch(`/api/admin/lessons/${params.id}`, { cache: "no-store" })
@@ -35,6 +37,35 @@ export default function LessonEditorPage({ params }: { params: { id: string } })
 
   function set<K extends keyof Lesson>(key: K, value: Lesson[K]) {
     setLesson((prev) => (prev ? { ...prev, [key]: value } : prev));
+  }
+
+  async function draftFromTopic() {
+    if (!lesson || !lesson.topic.trim()) {
+      setDraftMsg("Write the topic first — the tutor drafts from it.");
+      return;
+    }
+    setDrafting(true);
+    setDraftMsg("");
+    try {
+      const res = await fetch("/api/ai/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic: lesson.topic }),
+      });
+      const j = await res.json();
+      if (j.ok) {
+        setLesson((prev) => (prev ? { ...prev, ...j.draft } : prev));
+        setDraftMsg(j.unverified
+          ? "Draft ready — it flagged parts it could not ground in real sources. Read every line before saving."
+          : "Draft ready. Read every line before saving — you publish it, not the tutor.");
+      } else {
+        setDraftMsg(j.error || "Drafting failed.");
+      }
+    } catch {
+      setDraftMsg("Drafting failed — could not reach the tutor.");
+    } finally {
+      setDrafting(false);
+    }
   }
 
   async function save(status?: "draft" | "published") {
@@ -111,6 +142,16 @@ export default function LessonEditorPage({ params }: { params: { id: string } })
           <h1>{lesson.title}</h1>
           <span className="monoDim">/{lesson.slug}</span>
         </div>
+
+        <div className="draftRow">
+          <button type="button" className="secondary focus slim" onClick={draftFromTopic} disabled={drafting}>
+            {drafting ? "Drafting…" : "✦ Draft from topic"}
+          </button>
+          <span className="monoDim">
+            The tutor writes a draft from the topic above. It never saves or publishes — you do.
+          </span>
+        </div>
+        {draftMsg && <p className="notice">{draftMsg}</p>}
 
         <div className="editorGrid">
           <label className="fieldLabel" htmlFor="title">Title</label>

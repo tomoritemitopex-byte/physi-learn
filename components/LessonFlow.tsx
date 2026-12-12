@@ -16,6 +16,76 @@ export type LessonData = {
 const STAGES = ["Understand", "Explore", "Check", "Review"] as const;
 type Stage = (typeof STAGES)[number];
 
+function AskTutor({ slug }: { slug: string }) {
+  const [question, setQuestion] = useState("");
+  const [reply, setReply] = useState("");
+  const [unverified, setUnverified] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [open, setOpen] = useState(false);
+
+  async function ask() {
+    if (!question.trim()) return;
+    setBusy(true);
+    setError("");
+    setReply("");
+    try {
+      const res = await fetch("/api/ai/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, question: question.slice(0, 600) }),
+      });
+      const j = await res.json();
+      if (j.ok) {
+        setReply(j.reply);
+        setUnverified(!!j.unverified);
+      } else {
+        setError(j.error || "The tutor could not answer right now.");
+      }
+    } catch {
+      setError("Could not reach the tutor.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className="secondary focus slim askToggle" onClick={() => setOpen(true)}>
+        ✦ Ask the tutor
+      </button>
+    );
+  }
+  return (
+    <div className="askBox">
+      <label className="fieldLabel" htmlFor={`ask-${slug}`}>Ask about this lesson</label>
+      <textarea
+        id={`ask-${slug}`}
+        className="fieldInput focus"
+        rows={2}
+        value={question}
+        onChange={(e) => setQuestion(e.target.value)}
+        placeholder="e.g. why does the current drop if resistance rises?"
+        maxLength={600}
+      />
+      <button type="button" className="primary focus slim" onClick={ask} disabled={busy || !question.trim()}>
+        {busy ? "Thinking…" : "Ask"}
+      </button>
+      {error && <p role="alert" className="notice">{error}</p>}
+      {reply && (
+        <div role="status" className="askReply">
+          {unverified && (
+            <p className="notice">Parts of this answer go beyond the lesson — verify them with your coursemates or teacher.</p>
+          )}
+          {reply.split(/\n{2,}/).map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function LearnerHandle({ onHandle }: { onHandle: (h: string) => void }) {
   const [handle, setHandle] = useState("");
   const [editing, setEditing] = useState(false);
@@ -140,6 +210,7 @@ export default function LessonFlow({ lesson }: { lesson: LessonData }) {
             <p key={i}>{p}</p>
           ))}
           {!lesson.explore_md && <p className="notice">This part has not been written yet.</p>}
+          <AskTutor slug={lesson.slug} />
         </section>
       )}
 
