@@ -19,18 +19,19 @@ async function main() {
     applied_at timestamptz NOT NULL DEFAULT now()
   )`;
 
+  const MIGRATIONS = ["001_init.sql", "002_learner_accounts.sql"];
+
   const applied = new Set(
     (await sql`SELECT name FROM physi_learn_migrations`).map((r) => r.name)
   );
 
-  if (!applied.has("001_init.sql")) {
-    const schema = readFileSync(`${root}database/schema.sql`, "utf8");
+  for (const name of MIGRATIONS) {
+    if (applied.has(name)) continue;
+    const schema = readFileSync(`${root}database/${name}`, "utf8");
     await sql(schema);
-    await sql`INSERT INTO physi_learn_migrations (name) VALUES ('001_init.sql')
+    await sql`INSERT INTO physi_learn_migrations (name) VALUES (${name})
       ON CONFLICT (name) DO NOTHING`;
-    console.log("migrate: applied 001_init.sql");
-  } else {
-    console.log("migrate: schema up to date");
+    console.log(`migrate: applied ${name}`);
   }
 }
 

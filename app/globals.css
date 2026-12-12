@@ -114,3 +114,14 @@ footer { display:flex; justify-content:space-between; gap:20px; padding:28px cla
 .errorActions { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:18px; }
 .errorLink { display:inline-block; }
 .retryButton { width:auto; }
+
+.signOutLink { margin-left: 8px; font-size: .8rem; text-decoration: underline; background: none; border: none; cursor: pointer; color: inherit; padding: 0; }
+.signInLink { font-size: .78rem; text-decoration: underline; }
+.handleChip { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.authToggle { display: flex; gap: 8px; margin-bottom: 16px; }
+.authTab { border: 3px solid var(--ink); background: #fff; color: var(--ink); font-weight: 900; padding: 8px 14px; cursor: pointer; }
+.authTab.current { background: var(--lime); box-shadow: 4px 4px 0 var(--ink); }
+.authRow { display: flex; gap: 12px; }
+.authField { flex: 1; display: block; }
+input.fieldInput { border: 3px solid var(--ink); background: #fff; padding: 12px; color: var(--ink); width: 100%; }
+.authCard input { margin-bottom: 14px; }

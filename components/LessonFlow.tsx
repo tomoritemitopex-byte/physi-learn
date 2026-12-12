@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 
 export type LessonData = {
   slug: string;
@@ -89,14 +90,48 @@ function AskTutor({ slug }: { slug: string }) {
 function LearnerHandle({ onHandle }: { onHandle: (h: string) => void }) {
   const [handle, setHandle] = useState("");
   const [editing, setEditing] = useState(false);
+  const [account, setAccount] = useState<{ handle: string; display_name: string } | null>(null);
 
   useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((j) => {
+        if (j.ok && j.learner) {
+          setAccount({ handle: j.learner.handle, display_name: j.learner.display_name });
+          onHandle(j.learner.handle);
+        }
+      })
+      .catch(() => {});
     try {
       const raw = localStorage.getItem("physi_learn_handle");
       if (raw) setHandle(raw);
       else setEditing(true);
     } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function signOut() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {}
+    setAccount(null);
+    try {
+      localStorage.removeItem("physi_learn_handle");
+    } catch {}
+    setEditing(true);
+    onHandle("");
+  }
+
+  if (account) {
+    return (
+      <span className="handleChip">
+        Learning as <strong>@{account.handle}</strong> · signed in
+        <button type="button" className="focus slim signOutLink" onClick={signOut}>
+          Sign out
+        </button>
+      </span>
+    );
+  }
 
   function save() {
     const clean = handle.trim().replace(/^@/, "").slice(0, 40);
@@ -111,9 +146,14 @@ function LearnerHandle({ onHandle }: { onHandle: (h: string) => void }) {
 
   if (!editing) {
     return (
-      <button type="button" className="focus handleChip" onClick={() => setEditing(true)}>
-        Learning as @{handle}
-      </button>
+      <span className="handleChip">
+        <button type="button" className="focus" onClick={() => setEditing(true)}>
+          Learning as @{handle}
+        </button>
+        <Link className="focus signInLink" href="/login">
+          Sign in to keep progress
+        </Link>
+      </span>
     );
   }
   return (
@@ -130,6 +170,9 @@ function LearnerHandle({ onHandle }: { onHandle: (h: string) => void }) {
       <button type="button" className="primary focus slim" onClick={save} disabled={!handle.trim()}>
         Save
       </button>
+      <Link className="focus signInLink" href="/login">
+        or sign in
+      </Link>
     </span>
   );
 }
