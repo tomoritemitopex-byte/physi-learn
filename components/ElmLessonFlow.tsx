@@ -31,10 +31,12 @@ export default function ElmLessonFlow({ lesson }: ElmLessonFlowProps) {
           init: (options: { node: HTMLElement; flags: unknown }) => {
             ports: {
               saveHandle: {
-                subscribe: (callback: (value: string) => void) => { unsubscribe: () => void };
+                subscribe: (callback: (value: string) => void) => void;
+              unsubscribe: (callback: (value: string) => void) => void;
               };
               clearHandle: {
-                subscribe: (callback: () => void) => { unsubscribe: () => void };
+                subscribe: (callback: () => void) => void;
+              unsubscribe: (callback: () => void) => void;
               };
             };
           };
@@ -65,21 +67,23 @@ export default function ElmLessonFlow({ lesson }: ElmLessonFlowProps) {
       },
     });
 
-    const saveSub = app.ports.saveHandle.subscribe((value) => {
+    const onSaveHandle = (value: string) => {
       try {
         localStorage.setItem("physi_learn_handle", value);
       } catch {}
-    });
+    };
+    app.ports.saveHandle.subscribe(onSaveHandle);
 
-    const clearSub = app.ports.clearHandle.subscribe(() => {
+    const onClearHandle = () => {
       try {
         localStorage.removeItem("physi_learn_handle");
       } catch {}
-    });
+    };
+    app.ports.clearHandle.subscribe(onClearHandle);
 
     return () => {
-      saveSub.unsubscribe();
-      clearSub.unsubscribe();
+      app.ports.saveHandle.unsubscribe(onSaveHandle);
+      app.ports.clearHandle.unsubscribe(onClearHandle);
     };
   }, [lesson, scriptReady]);
 
