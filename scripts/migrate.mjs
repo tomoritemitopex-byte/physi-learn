@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-// Current migrations are DDL only: no quoted semicolons or procedural blocks.
-// Split into one statement per Neon HTTP request, preserving idempotent DDL.
+// These checked-in migrations contain ordinary DDL only; no quoted semicolons,
+// procedural blocks or multi-line comments. Disallow complex SQL until a proper parser.
 function statements(source) {
-  const parts = source.split(";").map((part) => part.trim()).filter(Boolean);
+  const clean = source.split("\n").filter(line => !line.trimStart().startsWith("--")).join("\n");
+  const parts = clean.split(";").map(part => part.trim()).filter(Boolean);
   if (!parts.length) throw new Error("Empty database migration");
   return parts;
 }
@@ -22,13 +23,13 @@ async function main() {
     name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now()
   )`;
 
-  // Preserve the old recorded migration name while reading the actual file.
+  // Preserve the old recorded migration name while reading the existing file.
   const migrations = [
     { name: "001_init.sql", file: "schema.sql" },
     { name: "002_learner_accounts.sql", file: "002_learner_accounts.sql" },
     { name: "003_identity_events.sql", file: "003_identity_events.sql" },
   ];
-  const applied = new Set((await sql`SELECT name FROM physi_learn_migrations`).map((r) => r.name));
+  const applied = new Set((await sql`SELECT name FROM physi_learn_migrations`).map(r => r.name));
   for (const { name, file } of migrations) {
     if (applied.has(name)) continue;
     const schema = readFileSync(`${root}database/${file}`, "utf8");
@@ -37,4 +38,4 @@ async function main() {
     console.log(`migrate: applied ${name}`);
   }
 }
-main().catch((err) => { console.error("migrate failed:", err?.message || err); process.exit(1); });
+main().catch(err => { console.error("migrate failed:", err?.message || err); process.exit(1); });
