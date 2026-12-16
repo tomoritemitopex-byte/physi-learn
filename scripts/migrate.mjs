@@ -1,12 +1,10 @@
-// Apply versioned PHYSI Learn migrations. In CI/degraded mode, no DB is required.
-// Identity data stays in Postgres and never goes to PhysiChain.
+// Versioned PHYSI Learn Postgres DDL. Without DATABASE_URL, CI skips safely.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-// These migrations contain only DDL and no semicolons inside quoted strings,
-// dollar-quoted functions, or procedural blocks. Fail closed on unsupported SQL.
+// Current migrations are DDL only: no quoted semicolons or procedural blocks.
+// Split into one statement per Neon HTTP request, preserving idempotent DDL.
 function statements(source) {
   const parts = source.split(";").map((part) => part.trim()).filter(Boolean);
   if (!parts.length) throw new Error("Empty database migration");
@@ -20,30 +18,23 @@ async function main() {
   }
   const { neon } = await import("@neondatabase/serverless");
   const sql = neon(process.env.DATABASE_URL);
-
   await sql`CREATE TABLE IF NOT EXISTS physi_learn_migrations (
-    name text PRIMARY KEY,
-    applied_at timestamptz NOT NULL DEFAULT now()
+    name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now()
   )`;
 
-  const MIGRATIONS = ["001_init.sql", "002_learner_accounts.sql", "003_identity_events.sql"];
+  // Preserve the old recorded migration name while reading the actual file.
+  const migrations = [
+    { name: "001_init.sql", file: "schema.sql" },
+    { name: "002_learner_accounts.sql", file: "002_learner_accounts.sql" },
+    { name: "003_identity_events.sql", file: "003_identity_events.sql" },
+  ];
   const applied = new Set((await sql`SELECT name FROM physi_learn_migrations`).map((r) => r.name));
-
-  for (const name of MIGRATIONS) {
+  for (const { name, file } of migrations) {
     if (applied.has(name)) continue;
-    const schema = readFileSync(`${root}database/${name}`, "utf8");
-    // Execute the DDL statements individually: Neon HTTP queries accept one
-    // statement per non-interactive request. Every statement is idempotent.
-    for (const statement of statements(schema)) {
-      await sql.query(statement);
-    }
-    await sql`INSERT INTO physi_learn_migrations (name) VALUES (${name})
-      ON CONFLICT (name) DO NOTHING`;
+    const schema = readFileSync(`${root}database/${file}`, "utf8");
+    for (const statement of statements(schema)) await sql.query(statement);
+    await sql`INSERT INTO physi_learn_migrations (name) VALUES (${name}) ON CONFLICT (name) DO NOTHING`;
     console.log(`migrate: applied ${name}`);
   }
 }
-
-main().catch((err) => {
-  console.error("migrate failed:", err?.message || err);
-  process.exit(1);
-});
+main().catch((err) => { console.error("migrate failed:", err?.message || err); process.exit(1); });
