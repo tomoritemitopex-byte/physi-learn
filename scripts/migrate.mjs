@@ -28,6 +28,7 @@ async function main() {
     { name: "001_init.sql", file: "schema.sql" },
     { name: "002_learner_accounts.sql", file: "002_learner_accounts.sql" },
     { name: "003_identity_events.sql", file: "003_identity_events.sql" },
+    { name: "004_starter_selection.sql", file: "004_starter_selection.sql" },
   ];
   const applied = new Set((await sql`SELECT name FROM physi_learn_migrations`).map(r => r.name));
   for (const { name, file } of migrations) {
