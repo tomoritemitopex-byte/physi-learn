@@ -5,8 +5,12 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  check:
+  typecheck:
+    name: TypeScript typecheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,11 +19,52 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx tsc --noEmit
-      - name: Property-based tests (fast-check)
-        run: npm run test:props
-      - run: npm run build
+      - run: npm run check
+
+  unit-tests:
+    name: Tests - ${{ matrix.area }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - area: auth-domain
+            files: 'tests/auth-and-domain.props.test.mjs'
+          - area: identity
+            files: 'tests/identity.test.mjs tests/identity-route.test.mjs tests/identity-activity-route.test.mjs'
+          - area: artifact-catalog
+            files: 'tests/artifact-catalog.test.mjs'
+          - area: artifact-preview
+            files: 'tests/artifact-start-page.test.mjs'
+          - area: starter-persistence
+            files: 'tests/starter-persistence-contract.test.mjs'
+          - area: migrations
+            files: 'tests/migration-contract.test.mjs'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run offline test group
+        run: node --test ${{ matrix.files }}
+
+  build:
+    name: Elm and Next.js build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Production build without live credentials
+        run: npm run build
         env:
-          # migrate.mjs skips cleanly without a database; the build must not
-          # need one, but the empty env keeps any accidental call honest.
           DATABASE_URL: ""
+          PHYSI_IDENTITY_PREVIEW: "disabled"
+          PHYSI_STARTER_SELECTION: "disabled"
+
+# Real database integration tests are deliberately NOT run in this credential-free workflow.
