@@ -67,6 +67,8 @@ jobs:
             if (!url.username || !url.password) throw Error("Dedicated database credentials required");
             const { neon } = await import("@neondatabase/serverless");
             const sql = neon(raw);
+            const [connected] = await sql`SELECT current_database() AS database_name`;
+            if (connected?.database_name !== name) throw Error("Connected database does not match test_physi_learn");
             const objects = await sql`SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname NOT IN (\u0027pg_catalog\u0027, \u0027information_schema\u0027) AND n.nspname NOT LIKE \u0027pg_toast%\u0027 AND c.relkind IN (\u0027r\u0027, \u0027p\u0027, \u0027v\u0027, \u0027m\u0027, \u0027f\u0027, \u0027S\u0027) LIMIT 1`;
             if (objects.length) throw Error("Target database must be empty before migrations");
             console.log("Unpooled Neon target, exact database name, and empty-database checks passed; credentials redacted");
