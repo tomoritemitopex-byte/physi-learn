@@ -12,20 +12,26 @@ const stubbed = raw
 assert.ok(!/^import /m.test(stubbed));
 const code = ts.transpileModule(stubbed, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const { POST } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
-const old = process.env.PHYSI_STARTER_SELECTION;
-const cleanup = () => { if (old === undefined) delete process.env.PHYSI_STARTER_SELECTION; else process.env.PHYSI_STARTER_SELECTION = old; delete globalThis.__starterSql; };
-const request = (actor = 'student-a', kind = 'explorer_compass', origin = 'https://<scrubbed-url-domain>') => ({
-  actor, url: 'https://<scrubbed-url-domain>/api/identity/starter',
-  headers: { get: key => ({ origin, 'content-type': 'application/json', 'content-length': '38' })[key] ?? null },
+const initialFlag = process.env.PHYSI_STARTER_SELECTION;
+const cleanup = () => {
+  if (initialFlag === undefined) delete process.env.PHYSI_STARTER_SELECTION;
+  else process.env.PHYSI_STARTER_SELECTION = initialFlag;
+  delete globalThis.__starterSql;
+};
+const localOrigin = 'http://<scrubbed-url-domain>';
+const request = (actor = 'student-a', kind = 'explorer_compass', origin = localOrigin) => ({
+  actor,
+  url: `${localOrigin}/api/identity/starter`,
+  headers: { get: key => ({ origin, 'content-type': 'application/json' })[key.toLowerCase()] ?? null },
   json: async () => ({ kind }),
 });
 
-test('starter writes a choice and seeded artifact in one learner-bound SQL statement', { concurrency: false }, async () => {
+test('starter writes a choice and seeded artifact in one learner-bound statement', { concurrency: false }, async () => {
   try {
     process.env.PHYSI_STARTER_SELECTION = 'enabled';
     let called = 0;
     globalThis.__starterSql = (segments, ...bindings) => {
-      called++;
+      called += 1;
       const query = segments.join('?');
       assert.match(query, /WITH choice AS/);
       assert.match(query, /INSERT INTO learn_starter_choices/);
@@ -36,22 +42,22 @@ test('starter writes a choice and seeded artifact in one learner-bound SQL state
       return Promise.resolve([{kind:'explorer_compass',selected_at:'2026-12-16T14:00:00Z'}]);
     };
     const response = await POST(request());
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, JSON.stringify(response.body));
     assert.equal(called, 1);
     assert.equal(response.body.selection.kind, 'explorer_compass');
   } finally { cleanup(); }
 });
 
-test('signed-out and cross-origin requests cannot commit selections', { concurrency: false }, async () => {
+test('signed-out and cross-origin requests cannot write a selection', { concurrency: false }, async () => {
   try {
     process.env.PHYSI_STARTER_SELECTION = 'enabled';
-    globalThis.__starterSql = () => { throw new Error('must not run'); };
+    globalThis.__starterSql = () => { throw Error('storage must not run'); };
     assert.equal((await POST(request(null))).status, 401);
-    assert.equal((await POST(request('student-a','explorer_compass','https://<scrubbed-url-domain>'))).status, 403);
+    assert.equal((await POST(request('student-a', 'explorer_compass', 'http://<scrubbed-url-domain>'))).status, 403);
   } finally { cleanup(); }
 });
 
-test('feature remains disabled by default', { concurrency: false }, async () => {
+test('starter remains behind disabled feature gate', { concurrency: false }, async () => {
   try {
     delete process.env.PHYSI_STARTER_SELECTION;
     assert.equal((await POST(request())).status, 503);
