@@ -1,0 +1,51 @@
+name: PHYSI Learn disposable database integration
+
+# Run only after creating a dedicated, disposable test database.
+# This workflow is deliberately never triggered by pull requests or pushes.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type RUN_DISPOSABLE_DB_TESTS to confirm the target is a throwaway database'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Real database identity + starter tests
+    if: github.event.inputs.confirmation == 'RUN_DISPOSABLE_DB_TESTS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify disposable database target
+        env:
+          TEST_DATABASE_URL: ${{ secrets.PHYSI_TEST_DATABASE_URL }}
+        run: |
+          node --input-type=module -e '
+            const raw = process.env.TEST_DATABASE_URL;
+            if (!raw) throw Error("PHYSI_TEST_DATABASE_URL secret is required");
+            const url = new URL(raw);
+            if (!["postgres:", "postgresql:"].includes(url.protocol)) throw Error("Postgres required");
+            const name = decodeURIComponent(url.pathname.slice(1));
+            if (!url.hostname || !/^(physi_)?(test|testing|ci|disposable)([_-]|$)/i.test(name)) {
+              throw Error("Database name must begin with test, testing, ci or disposable (optionally physi_)");
+            }
+            if (!url.username || !name) throw Error("Dedicated database credentials required");
+            console.log("Disposable database target checks passed; hostname and credentials redacted");
+          '
+      - name: Run migration and two-learner integration tests
+        env:
+          TEST_DATABASE_URL: ${{ secrets.PHYSI_TEST_DATABASE_URL }}
+          PHYSI_ALLOW_TEST_DATABASE: 'yes'
+          # DATABASE_URL is intentionally unset; migrations run only against TEST_DATABASE_URL.
+          DATABASE_URL: ''
+        run: npm run test:integration
