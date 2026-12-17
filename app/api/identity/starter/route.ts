@@ -39,11 +39,23 @@ export async function POST(request: Request) {
   const sql = getSql();
   if (!sql) return fail('Your collection is temporarily unavailable.', 503);
   try {
-    // Atomic first-choice-wins constraint; a second POST never overwrites another selection.
-    const inserted = await sql`INSERT INTO learn_starter_choices (learner_id, kind)
-      VALUES (${owner}, ${data.kind}) ON CONFLICT (learner_id) DO NOTHING RETURNING kind, selected_at`;
-    const selected = inserted[0] ?? (await sql`SELECT kind, selected_at FROM learn_starter_choices WHERE learner_id = ${owner} LIMIT 1`)[0];
+    // Single Postgres statement: choice and artifact commit together or neither does.
+    // Conflict does not change the first chosen kind. This also repairs missing seeds
+    // from an earlier partially implemented selection flow, without evolving anything.
+    const rows = await sql`WITH choice AS (
+        INSERT INTO learn_starter_choices (learner_id, kind)
+        VALUES (${owner}, ${data.kind})
+        ON CONFLICT (learner_id) DO UPDATE SET kind = learn_starter_choices.kind
+        RETURNING kind, selected_at
+      ), seed AS (
+        INSERT INTO learn_artifacts (learner_id, kind, state)
+        SELECT ${owner}, kind, 'seeded' FROM choice
+        ON CONFLICT (learner_id, kind) DO NOTHING
+        RETURNING id
+      )
+      SELECT choice.kind, choice.selected_at FROM choice`;
+    const selected = rows[0];
     if (!selected) return fail('Your selection could not be saved.', 503);
-    return NextResponse.json({ ok: true, selection: selected, created: inserted.length > 0 }, { headers: PRIVATE });
+    return NextResponse.json({ ok: true, selection: selected, created: selected.kind === data.kind }, { headers: PRIVATE });
   } catch { return fail('Your selection could not be saved.', 503); }
 }
