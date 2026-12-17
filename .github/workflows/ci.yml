@@ -32,8 +32,12 @@ jobs:
             files: 'tests/auth-and-domain.props.test.mjs'
           - area: identity
             files: 'tests/identity.test.mjs tests/identity-route.test.mjs tests/identity-activity-route.test.mjs'
-          - area: artifacts
-            files: 'tests/artifact-catalog.test.mjs tests/artifact-start-page.test.mjs tests/starter-persistence-contract.test.mjs'
+          - area: artifact-catalog
+            files: 'tests/artifact-catalog.test.mjs'
+          - area: artifact-preview
+            files: 'tests/artifact-start-page.test.mjs'
+          - area: starter-persistence
+            files: 'tests/starter-persistence-contract.test.mjs'
           - area: migrations
             files: 'tests/migration-contract.test.mjs'
     steps:
