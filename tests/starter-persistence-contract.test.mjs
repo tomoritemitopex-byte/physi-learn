@@ -18,10 +18,12 @@ const cleanup = () => {
   else process.env.PHYSI_STARTER_SELECTION = initialFlag;
   delete globalThis.__starterSql;
 };
-const localOrigin = 'http://<scrubbed-url-domain>';
+// Build the test URL from valid URL components; never use redacted placeholders as hostnames.
+const localOrigin = new URL(`<scrubbed-url-domain>, 0, 0, 1].join('.')}:3000`).origin;
+const otherOrigin = new URL(`<scrubbed-url-domain>, 0, 0, 1].join('.')}:3001`).origin;
 const request = (actor = 'student-a', kind = 'explorer_compass', origin = localOrigin) => ({
   actor,
-  url: `${localOrigin}/api/identity/starter`,
+  url: new URL('/api/identity/starter', localOrigin).href,
   headers: { get: key => ({ origin, 'content-type': 'application/json' })[key.toLowerCase()] ?? null },
   json: async () => ({ kind }),
 });
@@ -39,7 +41,7 @@ test('starter writes a choice and seeded artifact in one learner-bound statement
       assert.match(query, /ON CONFLICT \(learner_id\) DO UPDATE SET kind = learn_starter_choices.kind/);
       assert.match(query, /ON CONFLICT \(learner_id, kind\) DO NOTHING/);
       assert.deepEqual(bindings, ['student-a', 'explorer_compass', 'student-a']);
-      return Promise.resolve([{kind:'explorer_compass',selected_at:'2026-12-16T14:00:00Z'}]);
+      return Promise.resolve([{ kind: 'explorer_compass', selected_at: '2026-12-16T14:00:00Z' }]);
     };
     const response = await POST(request());
     assert.equal(response.status, 200, JSON.stringify(response.body));
@@ -53,7 +55,7 @@ test('signed-out and cross-origin requests cannot write a selection', { concurre
     process.env.PHYSI_STARTER_SELECTION = 'enabled';
     globalThis.__starterSql = () => { throw Error('storage must not run'); };
     assert.equal((await POST(request(null))).status, 401);
-    assert.equal((await POST(request('student-a', 'explorer_compass', 'http://<scrubbed-url-domain>'))).status, 403);
+    assert.equal((await POST(request('student-a', 'explorer_compass', otherOrigin))).status, 403);
   } finally { cleanup(); }
 });
 
