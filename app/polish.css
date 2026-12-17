@@ -1,0 +1,42 @@
+/* Non-destructive visual refinement for the existing Elm/Next pages.
+   Designed as a small reviewable layer, not a replacement for product identity. */
+:root { --ring: #bdfc54; --surface: #202720; --shadow: rgba(0,0,0,.18); }
+html { text-size-adjust: 100%; }
+body { line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+:where(a,button,input,textarea,select):focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
+button { transition: transform .15s ease, filter .15s ease; }
+button:not(:disabled):active { transform: translateY(2px); }
+button:disabled { cursor: not-allowed; opacity: .6; }
+.hero { align-items: center; padding-top: clamp(52px, 8vw, 108px); padding-bottom: clamp(64px, 8vw, 112px); }
+.hero h1 { line-height: .96; overflow-wrap: anywhere; }
+.lede { line-height: 1.68; }
+.questionCard, .stageCard, .errorCard { box-shadow: 0 14px 45px var(--shadow), 7px 7px 0 var(--coral); }
+.step { min-height: 235px; }
+.step p, .boundaryCopy { line-height: 1.7; }
+.lessonEntry { border-radius: 8px; transition: background-color .15s ease; }
+.pageWrap, .lessonFlow { min-width: 0; }
+.stageTrack li { border-radius: 8px; }
+.stageNav > * { min-width: 0; }
+.adminCard, .stageCard, .errorCard { border-radius: 12px; }
+.adminTable { display: block; max-width: 100%; overflow-x: auto; }
+textarea, input { max-width: 100%; }
+@media (max-width: 900px) { .hero { gap: 44px; } .questionCard { max-width: 680px; width: 100%; } }
+@media (max-width: 560px) {
+  .topbar { padding: 14px 18px; min-height: 64px; }
+  .hero { padding: 48px 20px 74px; gap: 28px; }
+  .hero h1 { font-size: clamp(2.7rem, 12vw, 3.65rem); line-height: 1; letter-spacing: -.055em; }
+  h2 { line-height: 1.08; }
+  .questionCard { padding: 20px; box-shadow: 5px 5px 0 var(--coral); }
+  .stepGrid { gap: 12px; }
+  .step { min-height: 185px; padding: 20px; }
+  .boundary { gap: 24px; }
+  .lessonHead { margin-top: 28px; }
+  .lessonFlow { margin-top: 18px; }
+  .stageNav { flex-wrap: wrap; }
+  .authRow { flex-direction: column; }
+  .authField { width: 100%; }
+  .adminCard { margin-inline: 18px; box-shadow: 5px 5px 0 var(--coral); }
+  .stageCard { box-shadow: 5px 5px 0 var(--coral); }
+}
+@media (prefers-reduced-motion: reduce) { button, .lessonEntry { transition: none; } }
