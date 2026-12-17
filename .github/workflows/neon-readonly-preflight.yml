@@ -1,0 +1,45 @@
+name: PHYSI Learn Neon read-only preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-test-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify testing project and parent branch without mutation
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NEON_API_KEY" ] || [ "$NEON_PROJECT_ID" != 'delicate-butterfly-25404094' ]; then
+            echo '::error::Configured Neon integration is absent or is not the expected testing project.'
+            exit 1
+          fi
+          project_file=$(mktemp)
+          branches_file=$(mktemp)
+          trap 'rm -f "$project_file" "$branches_file"' EXIT
+          curl --fail --silent --show-error --retry 2 \
+            --header "Authorization: Bearer $NEON_API_KEY" \
+            "https://<scrubbed-url-domain>/api/v2/projects/$NEON_PROJECT_ID" > "$project_file"
+          curl --fail --silent --show-error --retry 2 \
+            --header "Authorization: Bearer $NEON_API_KEY" \
+            --get --data-urlencode 'search=physi-learn-development' \
+            "https://<scrubbed-url-domain>/api/v2/projects/$NEON_PROJECT_ID/branches" > "$branches_file"
+          jq -e --arg pid "$NEON_PROJECT_ID" \
+            '.project.name == "physi-learn-testing" and .project.id == $pid' \
+            "$project_file" > /dev/null || { echo '::error::Neon project identity mismatch.'; exit 1; }
+          jq -e '
+            ([.branches[] | select(.name == "physi-learn-development")] | length) == 1 and
+            ([.branches[] | select(.name == "physi-learn-development")][0] | .default == false and .id != null and .project_id != null)
+          ' "$branches_file" > /dev/null || { echo '::error::Expected non-default testing parent branch is missing or ambiguous.'; exit 1; }
+          jq -e --arg pid "$NEON_PROJECT_ID" \
+            '[.branches[] | select(.name == "physi-learn-development")][0].project_id == $pid' \
+            "$branches_file" > /dev/null || { echo '::error::Testing parent branch belongs to a different project.'; exit 1; }
+          echo 'PASS: dedicated test project and one non-default parent branch verified via read-only Neon API calls.'
+          echo 'NOT VERIFIED: parent contains no sensitive records, credentials were rotated, or any integration tests pass.'
