@@ -40,12 +40,17 @@ jobs:
             echo '::error::Integration must target the dedicated physi-learn-testing Neon project.'
             exit 1
           fi
-          project=$(curl --fail --silent --show-error --retry 2 --header "Authorization: Bearer $NEON_API_KEY" "https://<scrubbed-url-domain>/api/v2/projects/$NEON_PROJECT_ID")
-          if [ "$(echo "$project" | jq -r '.project.name')" != 'physi-learn-testing' ]; then
-            echo '::error::The Neon API project name is not physi-learn-testing. No changes made.'
-            exit 1
-          fi
-          echo 'Confirmed dedicated testing project.'
+          project_file=$(mktemp)
+          branches_file=$(mktemp)
+          trap 'rm -f "$project_file" "$branches_file"' EXIT
+          curl --fail --silent --show-error --retry 2 --header "Authorization: Bearer $NEON_API_KEY" "https://<scrubbed-url-domain>/api/v2/projects/$NEON_PROJECT_ID" > "$project_file"
+          curl --fail --silent --show-error --retry 2 --header "Authorization: Bearer $NEON_API_KEY" --get --data-urlencode 'search=physi-learn-development' "https://<scrubbed-url-domain>/api/v2/projects/$NEON_PROJECT_ID/branches" > "$branches_file"
+          jq -e --arg pid "$NEON_PROJECT_ID" '.project.name == "physi-learn-testing" and .project.id == $pid' "$project_file" > /dev/null || { echo '::error::Wrong testing project.'; exit 1; }
+          jq -e --arg pid "$NEON_PROJECT_ID" '
+            ([.branches[] | select(.name == "physi-learn-development")] | length) == 1 and
+            ([.branches[] | select(.name == "physi-learn-development")][0] | .project_id == $pid and .default == false and (.id | startswith("br-")))
+          ' "$branches_file" > /dev/null || { echo '::error::Expected non-default testing parent branch is missing, ambiguous or mismatched.'; exit 1; }
+          echo 'Confirmed dedicated testing project and parent branch metadata; no data was read or changed.'
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -73,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$BRANCH_CREATED" != 'true' ]; then
-            echo '::error::Disposed branch was not freshly created; refusing to reuse it.'
+            echo '::error::Disposable branch was not freshly created; refusing to reuse it.'
             exit 1
           fi
       - name: Create test_physi_learn on temporary branch
