@@ -1,6 +1,5 @@
 name: PHYSI Learn auto-provision disposable Neon test
 
-# Manual only. Never run against production or from untrusted PR code.
 on:
   workflow_dispatch:
     inputs:
@@ -14,20 +13,18 @@ on:
       credential_rotation:
         type: choice
         required: true
-        description: 'Previously exposed Neon password/API credentials have been rotated'
+        description: 'Previously exposed Neon password has been rotated'
         options:
           - NOT_CONFIRMED
           - ROTATED
-
 permissions:
   contents: read
-
 jobs:
   disposable-db-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Confirm intentional isolated testing and rotation
+      - name: Confirm safe project and rotation
         env:
           CONFIRMATION: ${{ inputs.confirmation }}
           ROTATION: ${{ inputs.credential_rotation }}
@@ -36,29 +33,28 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$CONFIRMATION" != 'CREATE_DISPOSABLE_TEST_DB' ] || [ "$ROTATION" != 'ROTATED' ]; then
-            echo '::error::Select disposable test confirmation only after rotating the exposed Neon password.'
+            echo '::error::Explicit disposable test confirmation and password rotation are required.'
             exit 1
           fi
           if [ -z "$NEON_API_KEY" ] || [ "$NEON_PROJECT_ID" != 'delicate-butterfly-25404094' ]; then
-            echo '::error::NEON_API_KEY and NEON_PROJECT_ID must target the dedicated physi-learn-testing project.'
+            echo '::error::Integration must target the dedicated physi-learn-testing Neon project.'
             exit 1
           fi
-          project=$(curl --fail --silent --show-error --retry 2 \
-            --header "Authorization: Bearer $NEON_API_KEY" \
-            "https://<scrubbed-url-domain>/api/v2/projects/$NEON_PROJECT_ID")
+          project=$(curl --fail --silent --show-error --retry 2 --header "Authorization: Bearer $NEON_API_KEY" "https://<scrubbed-url-domain>/api/v2/projects/$NEON_PROJECT_ID")
           if [ "$(echo "$project" | jq -r '.project.name')" != 'physi-learn-testing' ]; then
-            echo '::error::Neon API project name is not physi-learn-testing. No database operation attempted.'
+            echo '::error::The Neon API project name is not physi-learn-testing. No changes made.'
             exit 1
           fi
-          echo 'Confirmed isolated Neon test project; no production project is targeted.'
-      - name: Check out development code
-        uses: actions/checkout@v4
-      - name: Install Node.js
-        uses: actions/setup-node@v4
+          echo 'Confirmed dedicated testing project.'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Set 24-hour expiry
+        id: ttl
+        run: echo "expires_at=$(date -u --date '+24 hours' +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
       - name: Create short-lived isolated Neon branch
         id: branch
         uses: neondatabase/create-branch-action@v6
@@ -69,8 +65,8 @@ jobs:
           branch_name: ci/identity-${{ github.run_id }}-${{ github.run_attempt }}
           role: neondb_owner
           database: neondb
-          expires_at: ${{ '' }}
-      - name: Create test_physi_learn in the disposable branch only
+          expires_at: ${{ steps.ttl.outputs.expires_at }}
+      - name: Create test_physi_learn on temporary branch
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
@@ -79,16 +75,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$BRANCH_ID" ] || [ -z "$BRANCH_URL" ]; then
-            echo '::error::Disposable branch information missing.'
+            echo '::error::Temporary Neon branch information was not returned.'
             exit 1
           fi
-          response=$(curl --fail --silent --show-error --request POST \
-            --header "Authorization: Bearer $NEON_API_KEY" \
-            --header 'Content-Type: application/json' \
-            --data '{"database":{"name":"test_physi_learn","owner_name":"neondb_owner"}}' \
-            "https://<scrubbed-url-domain>/api/v2/projects/$NEON_PROJECT_ID/branches/$BRANCH_ID/databases")
+          response=$(curl --fail --silent --show-error --request POST --header "Authorization: Bearer $NEON_API_KEY" --header 'Content-Type: application/json' --data '{"database":{"name":"test_physi_learn","owner_name":"neondb_owner"}}' "https://<scrubbed-url-domain>/api/v2/projects/$NEON_PROJECT_ID/branches/$BRANCH_ID/databases")
           if [ "$(echo "$response" | jq -r '.database.name')" != 'test_physi_learn' ]; then
-            echo '::error::Disposable test database creation was not confirmed.'
+            echo '::error::Test database creation was not confirmed.'
             exit 1
           fi
           TEST_URL=$(BRANCH_URL="$BRANCH_URL" node --input-type=module -e '
@@ -99,8 +91,8 @@ jobs:
           ')
           echo "::add-mask::$TEST_URL"
           echo "TEST_DATABASE_URL=$TEST_URL" >> "$GITHUB_ENV"
-          echo 'Created test_physi_learn inside the newly created disposable branch.'
-      - name: Verify exact target and empty database
+          echo 'Created isolated test_physi_learn database; URL kept secret.'
+      - name: Verify exact name and empty target
         run: |
           node --input-type=module -e '
             const { neon } = await import("@neondatabase/serverless");
@@ -108,19 +100,16 @@ jobs:
             const [row] = await sql`select current_database() as name`;
             if (row?.name !== "test_physi_learn") throw Error("Wrong database");
             const objects = await sql`select tablename from pg_tables where schemaname = ${"public"} limit 1`;
-            if (objects.length) throw Error("Database is not empty");
-            console.log("Verified empty isolated test_physi_learn database");
+            if (objects.length) throw Error("The test database is not empty");
+            console.log("Verified empty test_physi_learn database");
           '
       - name: Apply migrations 001-004
+        run: DATABASE_URL="$TEST_DATABASE_URL" npm run migrate
+      - name: Run learner identity and artifact integration tests
         env:
-          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
-        run: npm run migrate
-      - name: Run real learner and artifact integration tests
-        env:
-          PHYSI_ALLOW_TEST_DATABASE: 'yes'
           DATABASE_URL: ''
+          PHYSI_ALLOW_TEST_DATABASE: 'yes'
         run: npm run test:integration
-      - name: Note disposable branch expiration
+      - name: Cleanup notice
         if: always()
-        run: |
-          echo 'The test database is on an independent Neon CI branch. Remove the branch in Neon after testing; it is not production.'
+        run: echo 'Temporary Neon branch is configured to expire after 24 hours. No production database was targeted.'
