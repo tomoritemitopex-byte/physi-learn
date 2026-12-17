@@ -19,12 +19,23 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Verify TypeScript
-        run: npm run check
+      - run: npm run check
 
   unit-tests:
-    name: Contract and property tests
+    name: Tests - ${{ matrix.area }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - area: auth-domain
+            files: 'tests/auth-and-domain.props.test.mjs'
+          - area: identity
+            files: 'tests/identity.test.mjs tests/identity-route.test.mjs tests/identity-activity-route.test.mjs'
+          - area: artifacts
+            files: 'tests/artifact-catalog.test.mjs tests/artifact-start-page.test.mjs tests/starter-persistence-contract.test.mjs'
+          - area: migrations
+            files: 'tests/migration-contract.test.mjs'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,8 +43,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Run offline unit and property tests
-        run: npm run test:props
+      - name: Run offline test group
+        run: node --test ${{ matrix.files }}
 
   build:
     name: Elm and Next.js build
@@ -53,4 +64,3 @@ jobs:
           PHYSI_STARTER_SELECTION: "disabled"
 
 # Real database integration tests are deliberately NOT run in this credential-free workflow.
-# Use a disposable Neon database and explicit opt-in before running test:integration.
