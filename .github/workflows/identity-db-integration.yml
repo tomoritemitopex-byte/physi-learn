@@ -1,14 +1,17 @@
 name: PHYSI Learn disposable database integration
 
-# Run only after creating a dedicated, disposable test database.
-# This workflow is deliberately never triggered by pull requests or pushes.
+# Manual only; no automatic runs on push or pull request.
 on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Type RUN_DISPOSABLE_DB_TESTS to confirm the target is a throwaway database'
+        description: 'Choose RUN_DISPOSABLE_DB_TESTS only for a dedicated empty test database'
         required: true
-        type: string
+        type: choice
+        options:
+          - DO_NOT_RUN
+          - RUN_DISPOSABLE_DB_TESTS
+        default: DO_NOT_RUN
 
 permissions:
   contents: read
@@ -16,10 +19,17 @@ permissions:
 jobs:
   integration:
     name: Real database identity + starter tests
-    if: github.event.inputs.confirmation == 'RUN_DISPOSABLE_DB_TESTS'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Confirm disposable database test
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          if [ "$CONFIRMATION" != 'RUN_DISPOSABLE_DB_TESTS' ]; then
+            echo '::error::Select RUN_DISPOSABLE_DB_TESTS in the confirmation dropdown. No database operation was attempted.'
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -40,12 +50,11 @@ jobs:
               throw Error("Database name must begin with test, testing, ci or disposable (optionally physi_)");
             }
             if (!url.username || !name) throw Error("Dedicated database credentials required");
-            console.log("Disposable database target checks passed; hostname and credentials redacted");
+            console.log("Disposable database target checks passed; credentials redacted");
           '
       - name: Run migration and two-learner integration tests
         env:
           TEST_DATABASE_URL: ${{ secrets.PHYSI_TEST_DATABASE_URL }}
           PHYSI_ALLOW_TEST_DATABASE: 'yes'
-          # DATABASE_URL is intentionally unset; migrations run only against TEST_DATABASE_URL.
           DATABASE_URL: ''
         run: npm run test:integration
