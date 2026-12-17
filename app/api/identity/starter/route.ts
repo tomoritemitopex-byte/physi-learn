@@ -25,7 +25,6 @@ export async function POST(request: Request) {
   const owner = learnerIdFromRequest(request);
   if (!owner) return fail('Sign in before choosing your artifact.', 401);
   if (!enabled()) return fail('Starter selection has not been enabled yet.', 503);
-  // A signed cookie alone does not prevent cross-site submissions.
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(request.url).origin) return fail('Invalid request origin.', 403);
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return fail('JSON required.', 415);
@@ -41,7 +40,7 @@ export async function POST(request: Request) {
   try {
     // Single Postgres statement: choice and artifact commit together or neither does.
     // Conflict does not change the first chosen kind. This also repairs missing seeds
-    // from an earlier partially implemented selection flow, without evolving anything.
+    // from an earlier partial selection flow, but never modifies an evolved artifact.
     const rows = await sql`WITH choice AS (
         INSERT INTO learn_starter_choices (learner_id, kind)
         VALUES (${owner}, ${data.kind})
@@ -49,13 +48,13 @@ export async function POST(request: Request) {
         RETURNING kind, selected_at
       ), seed AS (
         INSERT INTO learn_artifacts (learner_id, kind, state)
-        SELECT ${owner}, kind, 'seeded' FROM choice
+        SELECT ${owner}, kind, 'seeded' FROM choice WHERE true
         ON CONFLICT (learner_id, kind) DO NOTHING
         RETURNING id
       )
       SELECT choice.kind, choice.selected_at FROM choice`;
     const selected = rows[0];
     if (!selected) return fail('Your selection could not be saved.', 503);
-    return NextResponse.json({ ok: true, selection: selected, created: selected.kind === data.kind }, { headers: PRIVATE });
+    return NextResponse.json({ ok: true, selection: selected }, { headers: PRIVATE });
   } catch { return fail('Your selection could not be saved.', 503); }
 }
