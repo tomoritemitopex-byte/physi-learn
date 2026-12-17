@@ -1,13 +1,17 @@
 name: PHYSI Learn disposable database integration
 
-# Manually triggered only. Never executes on push or pull_request.
+# Manual only; no automatic runs on push or pull request.
 on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Type RUN_DISPOSABLE_DB_TESTS to use an isolated throwaway database'
+        description: 'Choose RUN_DISPOSABLE_DB_TESTS only for a dedicated empty test database'
         required: true
-        type: string
+        type: choice
+        options:
+          - DO_NOT_RUN
+          - RUN_DISPOSABLE_DB_TESTS
+        default: DO_NOT_RUN
 
 permissions:
   contents: read
@@ -15,10 +19,17 @@ permissions:
 jobs:
   integration:
     name: Real database identity + starter tests
-    if: github.event.inputs.confirmation == 'RUN_DISPOSABLE_DB_TESTS'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Confirm disposable database test
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          if [ "$CONFIRMATION" != 'RUN_DISPOSABLE_DB_TESTS' ]; then
+            echo '::error::Select RUN_DISPOSABLE_DB_TESTS in the confirmation dropdown. No database operation was attempted.'
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -36,7 +47,7 @@ jobs:
             if (!["postgres:", "postgresql:"].includes(url.protocol)) throw Error("Postgres required");
             const name = decodeURIComponent(url.pathname.slice(1));
             if (!url.hostname || !/^(physi_)?(test|testing|ci|disposable)([_-]|$)/i.test(name)) {
-              throw Error("Database must have a test/ci/disposable name");
+              throw Error("Database name must begin with test, testing, ci or disposable (optionally physi_)");
             }
             if (!url.username || !name) throw Error("Dedicated database credentials required");
             console.log("Disposable database target checks passed; credentials redacted");
