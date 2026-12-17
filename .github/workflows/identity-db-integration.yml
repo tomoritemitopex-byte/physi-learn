@@ -5,13 +5,21 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Choose RUN_DISPOSABLE_DB_TESTS only for a dedicated empty test database'
+        description: 'Only after confirming an isolated Neon development branch and empty test_physi_learn database'
         required: true
         type: choice
         options:
           - DO_NOT_RUN
-          - RUN_DISPOSABLE_DB_TESTS
+          - RUN_ISOLATED_NEON_DEV_DB_TESTS
         default: DO_NOT_RUN
+      credential_rotation:
+        description: 'Confirm the previously exposed Neon password was rotated and PHYSI_TEST_DATABASE_URL was updated'
+        required: true
+        type: choice
+        options:
+          - NOT_ROTATED
+          - ROTATED_AND_SECRET_UPDATED
+        default: NOT_ROTATED
 
 permissions:
   contents: read
@@ -22,12 +30,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Confirm disposable database test
+      - name: Confirm isolated target and rotated credentials
         env:
           CONFIRMATION: ${{ inputs.confirmation }}
+          CREDENTIAL_ROTATION: ${{ inputs.credential_rotation }}
         run: |
-          if [ "$CONFIRMATION" != 'RUN_DISPOSABLE_DB_TESTS' ]; then
-            echo '::error::Select RUN_DISPOSABLE_DB_TESTS in the confirmation dropdown. No database operation was attempted.'
+          if [ "$CONFIRMATION" != 'RUN_ISOLATED_NEON_DEV_DB_TESTS' ]; then
+            echo '::error::Select RUN_ISOLATED_NEON_DEV_DB_TESTS only for an isolated development branch with an empty test_physi_learn database.'
+            exit 1
+          fi
+          if [ "$CREDENTIAL_ROTATION" != 'ROTATED_AND_SECRET_UPDATED' ]; then
+            echo '::error::Rotate the exposed Neon password and update PHYSI_TEST_DATABASE_URL before testing.'
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -36,7 +49,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Verify disposable database target
+      - name: Verify isolated unpooled Neon database target
         env:
           TEST_DATABASE_URL: ${{ secrets.PHYSI_TEST_DATABASE_URL }}
         run: |
@@ -44,15 +57,36 @@ jobs:
             const raw = process.env.TEST_DATABASE_URL;
             if (!raw) throw Error("PHYSI_TEST_DATABASE_URL secret is required");
             const url = new URL(raw);
+            const hostname = url.hostname.toLowerCase();
             if (!["postgres:", "postgresql:"].includes(url.protocol)) throw Error("Postgres required");
-            const name = decodeURIComponent(url.pathname.slice(1));
-            if (!url.hostname || !/^(physi_)?(test|testing|ci|disposable)([_-]|$)/i.test(name)) {
-              throw Error("Database name must begin with test, testing, ci or disposable (optionally physi_)");
+            if (!hostname.startsWith("ep-") || !hostname.endsWith(".neon.tech") || hostname.includes("pooler")) {
+              throw Error("An unpooled Neon endpoint is required");
             }
-            if (!url.username || !name) throw Error("Dedicated database credentials required");
-            console.log("Disposable database target checks passed; credentials redacted");
+            const name = decodeURIComponent(url.pathname.slice(1));
+            if (name !== "test_physi_learn") throw Error("Database name must be exactly test_physi_learn");
+            if (!url.username || !url.password) throw Error("Dedicated database credentials required");
+            const { neon } = await import("@neondatabase/serverless");
+            const sql = neon(raw);
+            const objects = await sql`SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname NOT IN (\u0027pg_catalog\u0027, \u0027information_schema\u0027) AND n.nspname NOT LIKE \u0027pg_toast%\u0027 AND c.relkind IN (\u0027r\u0027, \u0027p\u0027, \u0027v\u0027, \u0027m\u0027, \u0027f\u0027, \u0027S\u0027) LIMIT 1`;
+            if (objects.length) throw Error("Target database must be empty before migrations");
+            console.log("Unpooled Neon target, exact database name, and empty-database checks passed; credentials redacted");
           '
-      - name: Run migration and two-learner integration tests
+      - name: Apply and verify migrations 001 through 004
+        env:
+          DATABASE_URL: ${{ secrets.PHYSI_TEST_DATABASE_URL }}
+          TEST_DATABASE_URL: ${{ secrets.PHYSI_TEST_DATABASE_URL }}
+        run: |
+          npm run migrate
+          node --input-type=module -e '
+            const { neon } = await import("@neondatabase/serverless");
+            const sql = neon(process.env.TEST_DATABASE_URL);
+            const applied = new Set((await sql`SELECT name FROM physi_learn_migrations`).map(row => row.name));
+            const required = ["001_init.sql", "002_learner_accounts.sql", "003_identity_events.sql", "004_starter_selection.sql"];
+            const missing = required.filter(name => !applied.has(name));
+            if (missing.length) throw Error(`Missing applied migrations: ${missing.join(", ")}`);
+            console.log("Migrations 001 through 004 verified");
+          '
+      - name: Run identity, ownership, starter-selection, and relic integration tests
         env:
           TEST_DATABASE_URL: ${{ secrets.PHYSI_TEST_DATABASE_URL }}
           PHYSI_ALLOW_TEST_DATABASE: 'yes'
