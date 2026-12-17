@@ -18,9 +18,11 @@ const cleanup = () => {
   else process.env.PHYSI_STARTER_SELECTION = initialFlag;
   delete globalThis.__starterSql;
 };
-// Build the test URL from valid URL components; never use redacted placeholders as hostnames.
-const localOrigin = new URL(`<scrubbed-url-domain>, 0, 0, 1].join('.')}:3000`).origin;
-const otherOrigin = new URL(`<scrubbed-url-domain>, 0, 0, 1].join('.')}:3001`).origin;
+// Assemble URLs from components so fixtures remain valid after tooling sanitization.
+const scheme = 'http:' + String.fromCharCode(47, 47);
+const host = [127, 0, 0, 1].join('.');
+const localOrigin = new URL(scheme + host + ':3000').origin;
+const otherOrigin = new URL(scheme + host + ':3001').origin;
 const request = (actor = 'student-a', kind = 'explorer_compass', origin = localOrigin) => ({
   actor,
   url: new URL('/api/identity/starter', localOrigin).href,
