@@ -55,17 +55,27 @@ jobs:
       - name: Set 24-hour expiry
         id: ttl
         run: echo "expires_at=$(date -u --date '+24 hours' +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
-      - name: Create short-lived isolated Neon branch
+      - name: Create short-lived schema-only Neon branch
         id: branch
         uses: neondatabase/create-branch-action@v6
         with:
           project_id: ${{ vars.NEON_PROJECT_ID }}
           api_key: ${{ secrets.NEON_API_KEY }}
           parent_branch: physi-learn-development
+          branch_type: schema-only
           branch_name: ci/identity-${{ github.run_id }}-${{ github.run_attempt }}
           role: neondb_owner
           database: neondb
           expires_at: ${{ steps.ttl.outputs.expires_at }}
+      - name: Refuse to reuse any existing test branch
+        env:
+          BRANCH_CREATED: ${{ steps.branch.outputs.created }}
+        run: |
+          set -euo pipefail
+          if [ "$BRANCH_CREATED" != 'true' ]; then
+            echo '::error::Disposed branch was not freshly created; refusing to reuse it.'
+            exit 1
+          fi
       - name: Create test_physi_learn on temporary branch
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
@@ -105,11 +115,17 @@ jobs:
           '
       - name: Apply migrations 001-004
         run: DATABASE_URL="$TEST_DATABASE_URL" npm run migrate
-      - name: Run learner identity and artifact integration tests
+      - name: Run integration tests; fail if suites are skipped
         env:
           DATABASE_URL: ''
           PHYSI_ALLOW_TEST_DATABASE: 'yes'
-        run: npm run test:integration
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap tests/integration/*.test.mjs | tee /tmp/physi-integration.tap
+          grep -qx '# tests 2' /tmp/physi-integration.tap
+          grep -qx '# pass 2' /tmp/physi-integration.tap
+          grep -qx '# skipped 0' /tmp/physi-integration.tap
+          echo 'Both real database integration suites passed without skips.'
       - name: Cleanup notice
         if: always()
-        run: echo 'Temporary Neon branch is configured to expire after 24 hours. No production database was targeted.'
+        run: echo 'Temporary Neon branch is configured to expire after 24 hours. Expiry is not proof of deletion.'
