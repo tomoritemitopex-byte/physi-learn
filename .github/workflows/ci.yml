@@ -66,18 +66,33 @@ jobs:
           DATABASE_URL: ""
           PHYSI_IDENTITY_PREVIEW: "disabled"
           PHYSI_STARTER_SELECTION: "disabled"
-      - name: Smoke-test /try on real Next server without database
-        env:
-          DATABASE_URL: ""
-          PHYSI_IDENTITY_PREVIEW: "disabled"
-          PHYSI_STARTER_SELECTION: "disabled"
-          PORT: "3107"
+
+  sample-smoke:
+    name: /try route runtime smoke (no DB)
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ""
+      PHYSI_IDENTITY_PREVIEW: "disabled"
+      PHYSI_STARTER_SELECTION: "disabled"
+      PORT: "3107"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build isolated smoke-server artifact
+        run: npm run build
+      - name: Start production server and assert sample route
         run: |
           set -euo pipefail
           npm run start -- -p "$PORT" > /tmp/physi-next-smoke.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           ready=0
+          status=none
           for i in $(seq 1 30); do
             status=$(curl --silent --output /tmp/physi-try.html --write-out '%{http_code}' "<scrubbed-url-domain>" || true)
             if [ "$status" = '200' ]; then
