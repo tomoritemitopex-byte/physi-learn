@@ -108,7 +108,7 @@ jobs:
           ready=0
           status=none
           for i in $(seq 1 30); do
-            status=$(curl --silent --output /tmp/physi-try.html --write-out '%{http_code}' "<scrubbed-url-domain>" || true)
+            status=$(curl --silent --output /tmp/physi-try.html --write-out '%{http_code}' "http://127.0.0.1:${PORT}/try" || true)
             if [ "$status" = '200' ]; then
               ready=1
               break
@@ -121,6 +121,24 @@ jobs:
           done
           if [ "$ready" -ne 1 ]; then
             echo "::error::The /try route did not return HTTP 200 (last status: $status)."
+            echo '--- DIAGNOSTICS (allowlisted; no logs, command lines, env, or URLs) ---'
+            if grep -Fq '✓ Ready' /tmp/physi-next-smoke.log; then
+              grep -F '✓ Ready' /tmp/physi-next-smoke.log | head -1
+            else
+              echo 'readiness line: absent (server never reported Ready)'
+            fi
+            bind_errors=$(grep -cE 'EADDRINUSE|EACCES|permission denied' /tmp/physi-next-smoke.log || true)
+            echo "bind-error markers in server log: ${bind_errors}"
+            if ss -tln 2>/dev/null | grep -qF ":${PORT}"; then
+              echo "port ${PORT}: listening"
+            else
+              echo "port ${PORT}: not listening"
+            fi
+            if pgrep -f 'next-server' >/dev/null 2>&1; then
+              echo 'next-server process: alive'
+            else
+              echo 'next-server process: absent'
+            fi
             exit 1
           fi
           grep -Fq 'Why does a lamp get dimmer' /tmp/physi-try.html || { echo '::error::Sample lesson title missing from initial HTML.'; exit 1; }
