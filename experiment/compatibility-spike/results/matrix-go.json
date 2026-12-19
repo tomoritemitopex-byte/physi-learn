@@ -1,0 +1,130 @@
+{
+  "name": "go",
+  "command": "/tmp/spike-go-server -fixtures /workspace/github__tomoritemitopex-byte__physi-learn/experiment/compatibility-spike/contracts/fixtures.json -addr 127.0.0.1:18601",
+  "port": 18601,
+  "passed": 20,
+  "failed": 0,
+  "results": [
+    {
+      "id": "01",
+      "desc": "health 200 + body",
+      "pass": true,
+      "detail": "status=200 body={\"status\":\"ok\"}"
+    },
+    {
+      "id": "02",
+      "desc": "sample-lesson matches fixture",
+      "pass": true,
+      "detail": "status=200 body={\"slug\":\"sample-circuit-reasoning\",\"title\":\"Why does a lamp get dimmer when resistance increases?\",\"topic\":\"Physics · Circuits\"}"
+    },
+    {
+      "id": "03",
+      "desc": "login student-a 200 + ok flag",
+      "pass": true,
+      "detail": "status=200 body={\"ok\":true,\"userId\":\"student-a\",\"demo\":true}"
+    },
+    {
+      "id": "04",
+      "desc": "login sets cookie flags",
+      "pass": true,
+      "detail": "spike_session=student-a.1797669933.b08f96787e7d7dd334c4090595519876c8132126a8edb9dfc89b51f7fc7f6d54; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600"
+    },
+    {
+      "id": "05",
+      "desc": "cookie MAC verifies against fixtures key",
+      "pass": true,
+      "detail": "token=student-a.1797669933.b08f96787e7d7dd334c4090595519876c8132126a8edb9dfc89b51f7fc7f6d54"
+    },
+    {
+      "id": "06",
+      "desc": "login student-b 200",
+      "pass": true,
+      "detail": "status=200 body={\"ok\":true,\"userId\":\"student-b\",\"demo\":true}"
+    },
+    {
+      "id": "07",
+      "desc": "wrong password 401",
+      "pass": true,
+      "detail": "status=401 body={\"error\":\"invalid credentials\"}"
+    },
+    {
+      "id": "08",
+      "desc": "unknown user 401",
+      "pass": true,
+      "detail": "status=401 body={\"error\":\"invalid credentials\"}"
+    },
+    {
+      "id": "09",
+      "desc": "malformed json 400",
+      "pass": true,
+      "detail": "status=400 body={\"error\":\"malformed json\"}"
+    },
+    {
+      "id": "10",
+      "desc": "non-object json 400",
+      "pass": true,
+      "detail": "status=400 body={\"error\":\"malformed json\"}"
+    },
+    {
+      "id": "11",
+      "desc": "POST /health 405 + Allow",
+      "pass": true,
+      "detail": "status=405 allow=GET"
+    },
+    {
+      "id": "12",
+      "desc": "GET /api/auth/login 405 + Allow",
+      "pass": true,
+      "detail": "status=405 allow=POST"
+    },
+    {
+      "id": "13",
+      "desc": "session with valid cookie 200",
+      "pass": true,
+      "detail": "status=200 body={\"userId\":\"student-a\",\"demo\":true}"
+    },
+    {
+      "id": "14",
+      "desc": "session missing cookie 401",
+      "pass": true,
+      "detail": "status=401 body={\"error\":\"unauthorized\"}"
+    },
+    {
+      "id": "15",
+      "desc": "session malformed cookie 401",
+      "pass": true,
+      "detail": "status=401 body={\"error\":\"unauthorized\"}"
+    },
+    {
+      "id": "16",
+      "desc": "session tampered mac 401",
+      "pass": true,
+      "detail": "status=401 body={\"error\":\"unauthorized\"}"
+    },
+    {
+      "id": "17",
+      "desc": "session mac for wrong user 401",
+      "pass": true,
+      "detail": "status=401 body={\"error\":\"unauthorized\"}"
+    },
+    {
+      "id": "18",
+      "desc": "session expired 401",
+      "pass": true,
+      "detail": "status=401 body={\"error\":\"unauthorized\"}"
+    },
+    {
+      "id": "19",
+      "desc": "logout 200 + cleared cookie",
+      "pass": true,
+      "detail": "status=200 cookie=spike_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+    },
+    {
+      "id": "20",
+      "desc": "unknown route 404",
+      "pass": true,
+      "detail": "status=404 body={\"error\":\"not found\"}"
+    }
+  ],
+  "startupLog": ""
+}
