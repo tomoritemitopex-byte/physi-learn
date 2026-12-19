@@ -1,0 +1,987 @@
+{
+  "methodologyVersion": 2,
+  "correctionsApplied": [
+    "contract parity: GET-only, 405+Allow on known paths, 404 on unknown paths, query strings ignored, byte-fixed bodies",
+    "correctness is a hard gate: any assertion failure aborts before timing",
+    "monotonic clock starts immediately before spawn()",
+    "candidate order alternates across passes; variance recorded",
+    "ReadHeaderTimeout/headersTimeout set to 5s; children reaped via close events; spawn errors surfaced",
+    "load phase labeled as sequential localhost wall-clock throughput, not latency or load scalability"
+  ],
+  "environment": {
+    "go": "go1.27.4",
+    "node": "v22.24.0",
+    "platform": "linux x64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.30GHz",
+    "cores": "5",
+    "memoryMB": "6064",
+    "sandbox": "shared virtualized sandbox; absolute numbers environment-bound; only same-run comparisons meaningful",
+    "contract": "GET-only routes; non-GET on known paths -> 405 + Allow: GET; unknown paths -> 404; query strings ignored; bodies byte-fixed"
+  },
+  "readinessVariance": {
+    "p50Ms": {
+      "go": [
+        15.252,
+        14.767,
+        14.771
+      ],
+      "node": [
+        130.145,
+        133.644,
+        130.074
+      ],
+      "spread": {
+        "go": 0.4850000000000012,
+        "node": 3.569999999999993
+      }
+    },
+    "p95Ms": {
+      "go": [
+        23.536,
+        16.39,
+        16.012
+      ],
+      "node": [
+        143.965,
+        142.914,
+        161.107
+      ],
+      "spread": {
+        "go": 7.524000000000001,
+        "node": 18.193000000000012
+      }
+    }
+  },
+  "memoryVariance": {
+    "goIdleRSS_KB": [
+      6864,
+      6832,
+      6936
+    ],
+    "nodeIdleRSS_KB": [
+      48632,
+      48532,
+      48604
+    ],
+    "goPeakKB": [
+      7284,
+      7244,
+      7264
+    ],
+    "nodePeakKB": [
+      55660,
+      55584,
+      55592
+    ]
+  },
+  "passes": [
+    {
+      "passIndex": 0,
+      "order": [
+        "go",
+        "node"
+      ],
+      "candidates": {
+        "go": {
+          "correctness": {
+            "candidate": "go",
+            "allContractAssertionsPassed": true
+          },
+          "readiness": {
+            "n": 30,
+            "minMs": 13.805,
+            "p50Ms": 15.252,
+            "p95Ms": 23.536,
+            "maxMs": 24.271,
+            "method": "monotonic clock started immediately before spawn(); spawn-to-first-200; 5 ms poll interval bounds resolution"
+          },
+          "coldStarts": [
+            {
+              "readyMs": 24.271,
+              "peakRSS_KB": 6920
+            },
+            {
+              "readyMs": 16.229,
+              "peakRSS_KB": 6828
+            },
+            {
+              "readyMs": 16.276,
+              "peakRSS_KB": 6820
+            },
+            {
+              "readyMs": 15.44,
+              "peakRSS_KB": 6868
+            },
+            {
+              "readyMs": 15.119,
+              "peakRSS_KB": 6820
+            },
+            {
+              "readyMs": 15.389,
+              "peakRSS_KB": 6964
+            },
+            {
+              "readyMs": 15.011,
+              "peakRSS_KB": 6852
+            },
+            {
+              "readyMs": 16.112,
+              "peakRSS_KB": 6692
+            },
+            {
+              "readyMs": 15.078,
+              "peakRSS_KB": 6996
+            },
+            {
+              "readyMs": 15.324,
+              "peakRSS_KB": 6816
+            },
+            {
+              "readyMs": 15.816,
+              "peakRSS_KB": 6920
+            },
+            {
+              "readyMs": 15.515,
+              "peakRSS_KB": 7052
+            },
+            {
+              "readyMs": 15.127,
+              "peakRSS_KB": 6812
+            },
+            {
+              "readyMs": 16.475,
+              "peakRSS_KB": 6952
+            },
+            {
+              "readyMs": 15.244,
+              "peakRSS_KB": 6856
+            },
+            {
+              "readyMs": 14.687,
+              "peakRSS_KB": 6992
+            },
+            {
+              "readyMs": 14.006,
+              "peakRSS_KB": 6864
+            },
+            {
+              "readyMs": 13.966,
+              "peakRSS_KB": 6816
+            },
+            {
+              "readyMs": 13.951,
+              "peakRSS_KB": 6848
+            },
+            {
+              "readyMs": 15.12,
+              "peakRSS_KB": 6932
+            },
+            {
+              "readyMs": 23.536,
+              "peakRSS_KB": 6852
+            },
+            {
+              "readyMs": 22.461,
+              "peakRSS_KB": 6776
+            },
+            {
+              "readyMs": 15.525,
+              "peakRSS_KB": 6944
+            },
+            {
+              "readyMs": 15.252,
+              "peakRSS_KB": 6744
+            },
+            {
+              "readyMs": 14.005,
+              "peakRSS_KB": 6956
+            },
+            {
+              "readyMs": 15.267,
+              "peakRSS_KB": 6864
+            },
+            {
+              "readyMs": 14.887,
+              "peakRSS_KB": 6924
+            },
+            {
+              "readyMs": 15.191,
+              "peakRSS_KB": 6956
+            },
+            {
+              "readyMs": 15.427,
+              "peakRSS_KB": 6732
+            },
+            {
+              "readyMs": 13.805,
+              "peakRSS_KB": 6876
+            }
+          ],
+          "load": {
+            "label": "sequential localhost wall-clock throughput of tiny payloads; NOT latency or load scalability",
+            "requests": 100,
+            "http200": 95,
+            "http404": 5,
+            "transportErrors": 0,
+            "wallMs": 59.008,
+            "idleRSS_KB": 6864,
+            "postLoadPeakRSS_KB": 7284
+          }
+        },
+        "node": {
+          "correctness": {
+            "candidate": "node",
+            "allContractAssertionsPassed": true
+          },
+          "readiness": {
+            "n": 30,
+            "minMs": 119.923,
+            "p50Ms": 130.145,
+            "p95Ms": 143.965,
+            "maxMs": 154.495,
+            "method": "monotonic clock started immediately before spawn(); spawn-to-first-200; 5 ms poll interval bounds resolution"
+          },
+          "coldStarts": [
+            {
+              "readyMs": 134.428,
+              "peakRSS_KB": 48612
+            },
+            {
+              "readyMs": 135.837,
+              "peakRSS_KB": 48584
+            },
+            {
+              "readyMs": 142.165,
+              "peakRSS_KB": 48468
+            },
+            {
+              "readyMs": 130.564,
+              "peakRSS_KB": 48328
+            },
+            {
+              "readyMs": 130.83,
+              "peakRSS_KB": 48408
+            },
+            {
+              "readyMs": 130.2,
+              "peakRSS_KB": 48604
+            },
+            {
+              "readyMs": 126.629,
+              "peakRSS_KB": 48588
+            },
+            {
+              "readyMs": 119.923,
+              "peakRSS_KB": 48512
+            },
+            {
+              "readyMs": 122.286,
+              "peakRSS_KB": 48552
+            },
+            {
+              "readyMs": 124.561,
+              "peakRSS_KB": 48464
+            },
+            {
+              "readyMs": 123.97,
+              "peakRSS_KB": 48540
+            },
+            {
+              "readyMs": 126.272,
+              "peakRSS_KB": 48476
+            },
+            {
+              "readyMs": 139.279,
+              "peakRSS_KB": 48372
+            },
+            {
+              "readyMs": 143.965,
+              "peakRSS_KB": 48588
+            },
+            {
+              "readyMs": 130.145,
+              "peakRSS_KB": 48544
+            },
+            {
+              "readyMs": 128.032,
+              "peakRSS_KB": 48596
+            },
+            {
+              "readyMs": 129.21,
+              "peakRSS_KB": 48620
+            },
+            {
+              "readyMs": 125.708,
+              "peakRSS_KB": 48640
+            },
+            {
+              "readyMs": 127.466,
+              "peakRSS_KB": 48632
+            },
+            {
+              "readyMs": 125.953,
+              "peakRSS_KB": 48564
+            },
+            {
+              "readyMs": 126.805,
+              "peakRSS_KB": 48272
+            },
+            {
+              "readyMs": 122.239,
+              "peakRSS_KB": 48548
+            },
+            {
+              "readyMs": 131.536,
+              "peakRSS_KB": 48368
+            },
+            {
+              "readyMs": 130.257,
+              "peakRSS_KB": 48552
+            },
+            {
+              "readyMs": 130.017,
+              "peakRSS_KB": 48624
+            },
+            {
+              "readyMs": 139.239,
+              "peakRSS_KB": 48516
+            },
+            {
+              "readyMs": 143.457,
+              "peakRSS_KB": 48576
+            },
+            {
+              "readyMs": 134.274,
+              "peakRSS_KB": 48552
+            },
+            {
+              "readyMs": 133.947,
+              "peakRSS_KB": 48428
+            },
+            {
+              "readyMs": 154.495,
+              "peakRSS_KB": 48616
+            }
+          ],
+          "load": {
+            "label": "sequential localhost wall-clock throughput of tiny payloads; NOT latency or load scalability",
+            "requests": 100,
+            "http200": 95,
+            "http404": 5,
+            "transportErrors": 0,
+            "wallMs": 189.982,
+            "idleRSS_KB": 48632,
+            "postLoadPeakRSS_KB": 55660
+          }
+        }
+      }
+    },
+    {
+      "passIndex": 1,
+      "order": [
+        "node",
+        "go"
+      ],
+      "candidates": {
+        "node": {
+          "correctness": {
+            "candidate": "node",
+            "allContractAssertionsPassed": true
+          },
+          "readiness": {
+            "n": 30,
+            "minMs": 122.961,
+            "p50Ms": 133.644,
+            "p95Ms": 142.914,
+            "maxMs": 145.452,
+            "method": "monotonic clock started immediately before spawn(); spawn-to-first-200; 5 ms poll interval bounds resolution"
+          },
+          "coldStarts": [
+            {
+              "readyMs": 134.53,
+              "peakRSS_KB": 48580
+            },
+            {
+              "readyMs": 135.226,
+              "peakRSS_KB": 48544
+            },
+            {
+              "readyMs": 136.73,
+              "peakRSS_KB": 48500
+            },
+            {
+              "readyMs": 132.651,
+              "peakRSS_KB": 48588
+            },
+            {
+              "readyMs": 132.488,
+              "peakRSS_KB": 48604
+            },
+            {
+              "readyMs": 135.352,
+              "peakRSS_KB": 48628
+            },
+            {
+              "readyMs": 136.796,
+              "peakRSS_KB": 48288
+            },
+            {
+              "readyMs": 137.508,
+              "peakRSS_KB": 48524
+            },
+            {
+              "readyMs": 142.914,
+              "peakRSS_KB": 48476
+            },
+            {
+              "readyMs": 135.289,
+              "peakRSS_KB": 48732
+            },
+            {
+              "readyMs": 139.87,
+              "peakRSS_KB": 48484
+            },
+            {
+              "readyMs": 145.452,
+              "peakRSS_KB": 48532
+            },
+            {
+              "readyMs": 125.45,
+              "peakRSS_KB": 48576
+            },
+            {
+              "readyMs": 127.465,
+              "peakRSS_KB": 48604
+            },
+            {
+              "readyMs": 130.341,
+              "peakRSS_KB": 48516
+            },
+            {
+              "readyMs": 124.398,
+              "peakRSS_KB": 48688
+            },
+            {
+              "readyMs": 140.579,
+              "peakRSS_KB": 48440
+            },
+            {
+              "readyMs": 125.31,
+              "peakRSS_KB": 48516
+            },
+            {
+              "readyMs": 133.644,
+              "peakRSS_KB": 48728
+            },
+            {
+              "readyMs": 133.986,
+              "peakRSS_KB": 48596
+            },
+            {
+              "readyMs": 133.15,
+              "peakRSS_KB": 48564
+            },
+            {
+              "readyMs": 132.253,
+              "peakRSS_KB": 48444
+            },
+            {
+              "readyMs": 128.028,
+              "peakRSS_KB": 48596
+            },
+            {
+              "readyMs": 123.645,
+              "peakRSS_KB": 48412
+            },
+            {
+              "readyMs": 123.037,
+              "peakRSS_KB": 48648
+            },
+            {
+              "readyMs": 122.961,
+              "peakRSS_KB": 48348
+            },
+            {
+              "readyMs": 137.271,
+              "peakRSS_KB": 48512
+            },
+            {
+              "readyMs": 139.527,
+              "peakRSS_KB": 48436
+            },
+            {
+              "readyMs": 136.678,
+              "peakRSS_KB": 48576
+            },
+            {
+              "readyMs": 130.744,
+              "peakRSS_KB": 48592
+            }
+          ],
+          "load": {
+            "label": "sequential localhost wall-clock throughput of tiny payloads; NOT latency or load scalability",
+            "requests": 100,
+            "http200": 95,
+            "http404": 5,
+            "transportErrors": 0,
+            "wallMs": 171.813,
+            "idleRSS_KB": 48532,
+            "postLoadPeakRSS_KB": 55584
+          }
+        },
+        "go": {
+          "correctness": {
+            "candidate": "go",
+            "allContractAssertionsPassed": true
+          },
+          "readiness": {
+            "n": 30,
+            "minMs": 13.633,
+            "p50Ms": 14.767,
+            "p95Ms": 16.39,
+            "maxMs": 23.146,
+            "method": "monotonic clock started immediately before spawn(); spawn-to-first-200; 5 ms poll interval bounds resolution"
+          },
+          "coldStarts": [
+            {
+              "readyMs": 15.007,
+              "peakRSS_KB": 6964
+            },
+            {
+              "readyMs": 14.771,
+              "peakRSS_KB": 6980
+            },
+            {
+              "readyMs": 13.97,
+              "peakRSS_KB": 6864
+            },
+            {
+              "readyMs": 14.023,
+              "peakRSS_KB": 6864
+            },
+            {
+              "readyMs": 16.39,
+              "peakRSS_KB": 6936
+            },
+            {
+              "readyMs": 13.633,
+              "peakRSS_KB": 6924
+            },
+            {
+              "readyMs": 14.72,
+              "peakRSS_KB": 6892
+            },
+            {
+              "readyMs": 13.923,
+              "peakRSS_KB": 6732
+            },
+            {
+              "readyMs": 14.917,
+              "peakRSS_KB": 6880
+            },
+            {
+              "readyMs": 14.319,
+              "peakRSS_KB": 6976
+            },
+            {
+              "readyMs": 16.381,
+              "peakRSS_KB": 6864
+            },
+            {
+              "readyMs": 23.146,
+              "peakRSS_KB": 6844
+            },
+            {
+              "readyMs": 16.189,
+              "peakRSS_KB": 6824
+            },
+            {
+              "readyMs": 14.515,
+              "peakRSS_KB": 6708
+            },
+            {
+              "readyMs": 13.796,
+              "peakRSS_KB": 6896
+            },
+            {
+              "readyMs": 15.805,
+              "peakRSS_KB": 6972
+            },
+            {
+              "readyMs": 13.922,
+              "peakRSS_KB": 6876
+            },
+            {
+              "readyMs": 15.227,
+              "peakRSS_KB": 6896
+            },
+            {
+              "readyMs": 13.92,
+              "peakRSS_KB": 6808
+            },
+            {
+              "readyMs": 14.811,
+              "peakRSS_KB": 6828
+            },
+            {
+              "readyMs": 15.038,
+              "peakRSS_KB": 6820
+            },
+            {
+              "readyMs": 14.692,
+              "peakRSS_KB": 6960
+            },
+            {
+              "readyMs": 14.613,
+              "peakRSS_KB": 6824
+            },
+            {
+              "readyMs": 14.806,
+              "peakRSS_KB": 6880
+            },
+            {
+              "readyMs": 14.755,
+              "peakRSS_KB": 6752
+            },
+            {
+              "readyMs": 15.035,
+              "peakRSS_KB": 6932
+            },
+            {
+              "readyMs": 15.027,
+              "peakRSS_KB": 6920
+            },
+            {
+              "readyMs": 15.13,
+              "peakRSS_KB": 6928
+            },
+            {
+              "readyMs": 14.434,
+              "peakRSS_KB": 6800
+            },
+            {
+              "readyMs": 14.767,
+              "peakRSS_KB": 6872
+            }
+          ],
+          "load": {
+            "label": "sequential localhost wall-clock throughput of tiny payloads; NOT latency or load scalability",
+            "requests": 100,
+            "http200": 95,
+            "http404": 5,
+            "transportErrors": 0,
+            "wallMs": 63.707,
+            "idleRSS_KB": 6832,
+            "postLoadPeakRSS_KB": 7244
+          }
+        }
+      }
+    },
+    {
+      "passIndex": 2,
+      "order": [
+        "go",
+        "node"
+      ],
+      "candidates": {
+        "go": {
+          "correctness": {
+            "candidate": "go",
+            "allContractAssertionsPassed": true
+          },
+          "readiness": {
+            "n": 30,
+            "minMs": 13.42,
+            "p50Ms": 14.771,
+            "p95Ms": 16.012,
+            "maxMs": 16.427,
+            "method": "monotonic clock started immediately before spawn(); spawn-to-first-200; 5 ms poll interval bounds resolution"
+          },
+          "coldStarts": [
+            {
+              "readyMs": 15.236,
+              "peakRSS_KB": 6812
+            },
+            {
+              "readyMs": 13.651,
+              "peakRSS_KB": 6704
+            },
+            {
+              "readyMs": 15.679,
+              "peakRSS_KB": 6868
+            },
+            {
+              "readyMs": 14.932,
+              "peakRSS_KB": 6960
+            },
+            {
+              "readyMs": 16.427,
+              "peakRSS_KB": 6924
+            },
+            {
+              "readyMs": 15.539,
+              "peakRSS_KB": 6864
+            },
+            {
+              "readyMs": 15.773,
+              "peakRSS_KB": 6896
+            },
+            {
+              "readyMs": 14.572,
+              "peakRSS_KB": 6872
+            },
+            {
+              "readyMs": 16.012,
+              "peakRSS_KB": 6848
+            },
+            {
+              "readyMs": 15.695,
+              "peakRSS_KB": 6948
+            },
+            {
+              "readyMs": 14.763,
+              "peakRSS_KB": 6916
+            },
+            {
+              "readyMs": 14.989,
+              "peakRSS_KB": 6892
+            },
+            {
+              "readyMs": 14.771,
+              "peakRSS_KB": 6952
+            },
+            {
+              "readyMs": 14.537,
+              "peakRSS_KB": 6916
+            },
+            {
+              "readyMs": 14.191,
+              "peakRSS_KB": 6948
+            },
+            {
+              "readyMs": 14.834,
+              "peakRSS_KB": 6928
+            },
+            {
+              "readyMs": 13.55,
+              "peakRSS_KB": 6792
+            },
+            {
+              "readyMs": 14.883,
+              "peakRSS_KB": 6816
+            },
+            {
+              "readyMs": 13.42,
+              "peakRSS_KB": 6752
+            },
+            {
+              "readyMs": 14.704,
+              "peakRSS_KB": 6924
+            },
+            {
+              "readyMs": 14.35,
+              "peakRSS_KB": 6844
+            },
+            {
+              "readyMs": 14.561,
+              "peakRSS_KB": 6972
+            },
+            {
+              "readyMs": 14.554,
+              "peakRSS_KB": 6956
+            },
+            {
+              "readyMs": 13.946,
+              "peakRSS_KB": 6944
+            },
+            {
+              "readyMs": 14.873,
+              "peakRSS_KB": 6816
+            },
+            {
+              "readyMs": 15.069,
+              "peakRSS_KB": 6800
+            },
+            {
+              "readyMs": 15.587,
+              "peakRSS_KB": 6944
+            },
+            {
+              "readyMs": 14.708,
+              "peakRSS_KB": 6908
+            },
+            {
+              "readyMs": 14.841,
+              "peakRSS_KB": 6872
+            },
+            {
+              "readyMs": 14.67,
+              "peakRSS_KB": 6832
+            }
+          ],
+          "load": {
+            "label": "sequential localhost wall-clock throughput of tiny payloads; NOT latency or load scalability",
+            "requests": 100,
+            "http200": 95,
+            "http404": 5,
+            "transportErrors": 0,
+            "wallMs": 56.418,
+            "idleRSS_KB": 6936,
+            "postLoadPeakRSS_KB": 7264
+          }
+        },
+        "node": {
+          "correctness": {
+            "candidate": "node",
+            "allContractAssertionsPassed": true
+          },
+          "readiness": {
+            "n": 30,
+            "minMs": 122.572,
+            "p50Ms": 130.074,
+            "p95Ms": 161.107,
+            "maxMs": 164.198,
+            "method": "monotonic clock started immediately before spawn(); spawn-to-first-200; 5 ms poll interval bounds resolution"
+          },
+          "coldStarts": [
+            {
+              "readyMs": 130.766,
+              "peakRSS_KB": 48492
+            },
+            {
+              "readyMs": 131.235,
+              "peakRSS_KB": 48664
+            },
+            {
+              "readyMs": 131.29,
+              "peakRSS_KB": 48692
+            },
+            {
+              "readyMs": 134.17,
+              "peakRSS_KB": 48380
+            },
+            {
+              "readyMs": 140.313,
+              "peakRSS_KB": 48600
+            },
+            {
+              "readyMs": 137.728,
+              "peakRSS_KB": 48476
+            },
+            {
+              "readyMs": 122.639,
+              "peakRSS_KB": 57760
+            },
+            {
+              "readyMs": 131.636,
+              "peakRSS_KB": 48616
+            },
+            {
+              "readyMs": 128.343,
+              "peakRSS_KB": 48564
+            },
+            {
+              "readyMs": 123.52,
+              "peakRSS_KB": 48480
+            },
+            {
+              "readyMs": 128.709,
+              "peakRSS_KB": 48452
+            },
+            {
+              "readyMs": 129.319,
+              "peakRSS_KB": 48424
+            },
+            {
+              "readyMs": 161.107,
+              "peakRSS_KB": 48540
+            },
+            {
+              "readyMs": 129.446,
+              "peakRSS_KB": 48688
+            },
+            {
+              "readyMs": 130.074,
+              "peakRSS_KB": 48728
+            },
+            {
+              "readyMs": 125.71,
+              "peakRSS_KB": 48504
+            },
+            {
+              "readyMs": 126.542,
+              "peakRSS_KB": 48624
+            },
+            {
+              "readyMs": 128.654,
+              "peakRSS_KB": 48468
+            },
+            {
+              "readyMs": 129.39,
+              "peakRSS_KB": 48512
+            },
+            {
+              "readyMs": 164.198,
+              "peakRSS_KB": 48556
+            },
+            {
+              "readyMs": 134.742,
+              "peakRSS_KB": 48596
+            },
+            {
+              "readyMs": 142.939,
+              "peakRSS_KB": 48580
+            },
+            {
+              "readyMs": 137.751,
+              "peakRSS_KB": 48424
+            },
+            {
+              "readyMs": 136.663,
+              "peakRSS_KB": 48396
+            },
+            {
+              "readyMs": 123.879,
+              "peakRSS_KB": 48380
+            },
+            {
+              "readyMs": 129.36,
+              "peakRSS_KB": 48608
+            },
+            {
+              "readyMs": 137.93,
+              "peakRSS_KB": 48632
+            },
+            {
+              "readyMs": 130.844,
+              "peakRSS_KB": 48556
+            },
+            {
+              "readyMs": 124.564,
+              "peakRSS_KB": 48620
+            },
+            {
+              "readyMs": 122.572,
+              "peakRSS_KB": 48548
+            }
+          ],
+          "load": {
+            "label": "sequential localhost wall-clock throughput of tiny payloads; NOT latency or load scalability",
+            "requests": 100,
+            "http200": 95,
+            "http404": 5,
+            "transportErrors": 0,
+            "wallMs": 166.379,
+            "idleRSS_KB": 48604,
+            "postLoadPeakRSS_KB": 55592
+          }
+        }
+      }
+    }
+  ],
+  "artifacts": {
+    "goBinaryBytes": 8671075,
+    "nodeServerBytes": 987,
+    "note": "node needs no build step; go binary is statically linked (go build); binaries not committed"
+  }
+}
