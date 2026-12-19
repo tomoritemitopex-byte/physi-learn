@@ -121,6 +121,14 @@ jobs:
           done
           if [ "$ready" -ne 1 ]; then
             echo "::error::The /try route did not return HTTP 200 (last status: $status)."
+            echo '--- DIAGNOSTICS (sanitized server log; no credentials are configured in this job) ---'
+            sed -e 's/=.*KEY.*/=<redacted>/g' /tmp/physi-next-smoke.log || echo 'server log empty'
+            echo '--- listeners ---'
+            (ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null || cat /proc/net/tcp) | head -20
+            echo '--- next processes ---'
+            ps -eo pid,ppid,stat,etime,args | grep -F next | grep -v grep || true
+            echo '--- probe port 3000 as well ---'
+            curl --silent --max-time 3 --write-out 'port3000 HTTP=%{http_code}\n' -o /dev/null "http://127.0.0.1:3000/try" || echo 'port 3000: no connection'
             exit 1
           fi
           grep -Fq 'Why does a lamp get dimmer' /tmp/physi-try.html || { echo '::error::Sample lesson title missing from initial HTML.'; exit 1; }
