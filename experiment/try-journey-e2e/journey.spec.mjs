@@ -184,6 +184,59 @@ async function runJourney(browser, width, tag) {
   }
   ok(`${L}27b`, `${L}: Back walks all the way to 1/4`, (await stageIndicator(page)) === '1 / 4');
 
+  // 28 keyboard Enter actually activates Next (activation, not just focusability)
+  await page.locator('button', { hasText: 'Next →' }).first().focus();
+  const enterBefore = await stageIndicator(page);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  const enterAfter = await stageIndicator(page);
+  ok(`${L}28`, `${L}: Enter on focused Next advances the stage`,
+    Number(enterAfter[0]) === Number(enterBefore[0]) + 1, `before=${enterBefore} after=${enterAfter}`);
+
+  // 29 keyboard at Check: Tab to textarea, type via keyboard, Tab to submit, Enter
+  while ((await stageIndicator(page)) !== '3 / 4') {
+    const nextBtn = page.getByRole('button', { name: 'Next →' });
+    if (await nextBtn.isDisabled()) break;
+    await nextBtn.click();
+    await page.waitForTimeout(100);
+  }
+  const taFocus = await page.locator('#answer').focus().then(() =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      const cs = getComputedStyle(el);
+      return { isAnswer: el?.id === 'answer', fv: el?.matches(':focus-visible'),
+        visible: (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none' };
+    }));
+  ok(`${L}29`, `${L}: textarea focusable with visible indicator`, taFocus.isAnswer && taFocus.visible, JSON.stringify(taFocus));
+  await page.locator('#answer').fill('');
+  await page.locator('#answer').focus();
+  await page.keyboard.type(WRONG);
+  const typed = await page.locator('#answer').inputValue();
+  ok(`${L}30`, `${L}: keyboard typing lands in the answer field`, typed === WRONG, `len=${typed.length}`);
+  await page.getByRole('button', { name: 'Check my answer' }).focus();
+  await page.keyboard.press('Enter');
+  await page.locator('[role="status"].retryText').waitFor({ timeout: 3000 });
+  const kbResult = await page.locator('[role="status"].retryText').innerText();
+  ok(`${L}31`, `${L}: Enter on Check submits via keyboard`, kbResult.includes('Not quite there yet'), kbResult);
+
+  await ctx.close();
+}
+
+async function runNarrow(browser) {
+  const { ctx, page } = await newPage(browser, 320, 700);
+  const L = 'N';
+  ok(`${L}01`, 'N 320px: loads with headline', (await page.locator('h1').innerText()).includes('Why does a lamp get dimmer'));
+  await assertNoOverflow(page, `${L}02`, 'N 320px initial load');
+  for (let i = 1; i <= 4; i++) {
+    ok(`${L}0${i + 2}`, `N 320px: stage ${i}/4 renders without overflow`,
+      (await stageIndicator(page)) === `${i} / 4`, await stageIndicator(page));
+    await assertNoOverflow(page, `${L}0${i + 2}b`, `N 320px stage ${i}`);
+    if (i < 4) {
+      await page.getByRole('button', { name: 'Next →' }).click();
+      await page.waitForTimeout(120);
+    }
+  }
+  await page.screenshot({ path: path.join(shotDir, 'N-4-review.png'), fullPage: true });
   await ctx.close();
 }
 
@@ -191,6 +244,7 @@ const browser = await chromium.launch();
 try {
   await runJourney(browser, 1280, 'D');
   await runJourney(browser, 375, 'M');
+  await runNarrow(browser);
 } finally {
   await browser.close();
 }

@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:3107",
-  "passed": 58,
+  "passed": 76,
   "failed": 0,
   "results": [
     {
@@ -178,6 +178,30 @@
       "detail": ""
     },
     {
+      "id": "D28",
+      "desc": "D: Enter on focused Next advances the stage",
+      "pass": true,
+      "detail": "before=1 / 4 after=2 / 4"
+    },
+    {
+      "id": "D29",
+      "desc": "D: textarea focusable with visible indicator",
+      "pass": true,
+      "detail": "{\"isAnswer\":true,\"fv\":true,\"visible\":true}"
+    },
+    {
+      "id": "D30",
+      "desc": "D: keyboard typing lands in the answer field",
+      "pass": true,
+      "detail": "len=60"
+    },
+    {
+      "id": "D31",
+      "desc": "D: Enter on Check submits via keyboard",
+      "pass": true,
+      "detail": "Not quite there yet. Re-read the Understand step and try again — you can also mark the lesson unhelpful below."
+    },
+    {
       "id": "M01",
       "desc": "M: /try loads with sample lesson headline",
       "pass": true,
@@ -350,6 +374,90 @@
       "desc": "M: Back walks all the way to 1/4",
       "pass": true,
       "detail": ""
+    },
+    {
+      "id": "M28",
+      "desc": "M: Enter on focused Next advances the stage",
+      "pass": true,
+      "detail": "before=1 / 4 after=2 / 4"
+    },
+    {
+      "id": "M29",
+      "desc": "M: textarea focusable with visible indicator",
+      "pass": true,
+      "detail": "{\"isAnswer\":true,\"fv\":true,\"visible\":true}"
+    },
+    {
+      "id": "M30",
+      "desc": "M: keyboard typing lands in the answer field",
+      "pass": true,
+      "detail": "len=60"
+    },
+    {
+      "id": "M31",
+      "desc": "M: Enter on Check submits via keyboard",
+      "pass": true,
+      "detail": "Not quite there yet. Re-read the Understand step and try again — you can also mark the lesson unhelpful below."
+    },
+    {
+      "id": "N01",
+      "desc": "N 320px: loads with headline",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "N02",
+      "desc": "N 320px initial load: no horizontal overflow",
+      "pass": true,
+      "detail": "scrollWidth=320 clientWidth=320"
+    },
+    {
+      "id": "N03",
+      "desc": "N 320px: stage 1/4 renders without overflow",
+      "pass": true,
+      "detail": "1 / 4"
+    },
+    {
+      "id": "N03b",
+      "desc": "N 320px stage 1: no horizontal overflow",
+      "pass": true,
+      "detail": "scrollWidth=320 clientWidth=320"
+    },
+    {
+      "id": "N04",
+      "desc": "N 320px: stage 2/4 renders without overflow",
+      "pass": true,
+      "detail": "2 / 4"
+    },
+    {
+      "id": "N04b",
+      "desc": "N 320px stage 2: no horizontal overflow",
+      "pass": true,
+      "detail": "scrollWidth=320 clientWidth=320"
+    },
+    {
+      "id": "N05",
+      "desc": "N 320px: stage 3/4 renders without overflow",
+      "pass": true,
+      "detail": "3 / 4"
+    },
+    {
+      "id": "N05b",
+      "desc": "N 320px stage 3: no horizontal overflow",
+      "pass": true,
+      "detail": "scrollWidth=320 clientWidth=320"
+    },
+    {
+      "id": "N06",
+      "desc": "N 320px: stage 4/4 renders without overflow",
+      "pass": true,
+      "detail": "4 / 4"
+    },
+    {
+      "id": "N06b",
+      "desc": "N 320px stage 4: no horizontal overflow",
+      "pass": true,
+      "detail": "scrollWidth=320 clientWidth=320"
     }
   ]
 }
