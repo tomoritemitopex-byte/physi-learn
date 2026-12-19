@@ -2,17 +2,21 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const spikeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const fxPath = path.join(spikeRoot, 'contracts', 'fixtures.json');
+const resultsDir = path.join(spikeRoot, 'results');
 
 const args = process.argv.slice(2);
 const name = args[0];
 const port = Number(args[1]);
 const command = args.slice(2).join(' ');
 if (!name || !port || !command) {
-  console.error('usage: node harness/run.mjs <name> <port> "<command with {port} placeholder>"');
+  console.error('usage: node harness/run.mjs <name> <port> "<command with fixtures/port>"');
   process.exit(2);
 }
 
-const fxPath = path.resolve('contracts/fixtures.json');
 const fx = JSON.parse(fs.readFileSync(fxPath, 'utf8'));
 const base = `http://127.0.0.1:${port}`;
 const key = Buffer.from(fx.fake_hmac_key_hex, 'hex');
@@ -34,9 +38,15 @@ async function request(method, reqPath, { headers = {}, body = null } = {}) {
 }
 
 const results = [];
-function record(id, desc, pass, detail) {
-  results.push({ id, desc, pass, detail });
-  console.log(`${pass ? 'PASS' : 'FAIL'} ${id} ${desc}${pass ? '' : ` — ${detail}`}`);
+function record(id, desc, pass, detail = '') {
+  results.push({ id, desc, pass, detail: redact(detail) });
+  console.log(`${pass ? 'PASS' : 'FAIL'} ${id} ${desc}${pass ? '' : ` — ${redact(detail)}`}`);
+}
+
+function redact(s) {
+  return String(s)
+    .replace(new RegExp(`${fx.session_cookie}=[^;\\s"']+`, 'g'), `${fx.session_cookie}=<redacted>`)
+    .replace(/\b[0-9a-f]{64}\b/g, '<redacted-mac>');
 }
 
 function assertEq(id, desc, actual, expected) {
@@ -94,6 +104,15 @@ async function runMatrix() {
   r = await request('POST', '/api/auth/login', { headers: { 'Content-Type': 'application/json' }, body: '"just a string"' });
   ok('non-object json 400', r.status === 400 && r.text === '{"error":"malformed json"}', `status=${r.status} body=${r.text}`);
 
+  r = await request('POST', '/api/auth/login', { headers: { 'Content-Type': 'application/json' }, body: '' });
+  ok('empty body 400', r.status === 400 && r.text === '{"error":"malformed json"}', `status=${r.status} body=${r.text}`);
+
+  r = await request('POST', '/api/auth/login', {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'student-a', password: 'correct-horse-battery-staple', pad: 'x'.repeat(100 * 1024) }),
+  });
+  ok('oversized body 413', r.status === 413 && r.text === '{"error":"payload too large"}', `status=${r.status} body=${r.text}`);
+
   r = await request('POST', '/health');
   ok('POST /health 405 + Allow', r.status === 405 && r.headers.get('allow') === 'GET' && r.text === '{"error":"method not allowed"}', `status=${r.status} allow=${r.headers.get('allow')}`);
 
@@ -118,9 +137,26 @@ async function runMatrix() {
   r = await request('GET', '/api/auth/session', { headers: { Cookie: `${fx.session_cookie}=${wrongUserToken}` } });
   ok('session mac for wrong user 401', r.status === 401 && r.text === '{"error":"unauthorized"}', `status=${r.status} body=${r.text}`);
 
+  r = await request('GET', '/api/auth/session', { headers: { Cookie: forgeCookie('', Number(cExp)) } });
+  ok('session empty userId 401', r.status === 401 && r.text === '{"error":"unauthorized"}', `status=${r.status} body=${r.text}`);
+
   const past = Math.floor(Date.now() / 1000) - 10;
   r = await request('GET', '/api/auth/session', { headers: { Cookie: forgeCookie('student-a', past) } });
   ok('session expired 401', r.status === 401 && r.text === '{"error":"unauthorized"}', `status=${r.status} body=${r.text}`);
+
+  const future = Math.floor(Date.now() / 1000) + 9999;
+  r = await request('GET', '/api/auth/session', { headers: { Cookie: forgeCookie('student-a', future) } });
+  ok('forged future-dated token 200 (stateless demo)', r.status === 200 && r.json?.userId === 'student-a', `status=${r.status} body=${r.text}`);
+
+  const now = Math.floor(Date.now() / 1000);
+  r = await request('GET', '/api/auth/session', { headers: { Cookie: forgeCookie('student-a', now) } });
+  ok('expiry boundary: expiresAt==now inclusive-valid 200', r.status === 200, `status=${r.status} body=${r.text}`);
+
+  r = await request('GET', '/api/auth/session', { headers: { Cookie: `${fx.session_cookie}=${token}; ${fx.session_cookie}=garbage` } });
+  ok('duplicate cookies: first wins (valid first) 200', r.status === 200 && r.json?.userId === 'student-a', `status=${r.status} body=${r.text}`);
+
+  r = await request('GET', '/api/auth/session', { headers: { Cookie: `${fx.session_cookie}=garbage; ${fx.session_cookie}=${token}` } });
+  ok('duplicate cookies: first wins (garbage first) 401', r.status === 401 && r.text === '{"error":"unauthorized"}', `status=${r.status} body=${r.text}`);
 
   r = await request('POST', '/api/auth/logout');
   const logoutCookie = r.headers.get('set-cookie') ?? '';
@@ -128,6 +164,15 @@ async function runMatrix() {
 
   r = await request('GET', '/api/definitely-not-here');
   ok('unknown route 404', r.status === 404 && r.text === '{"error":"not found"}', `status=${r.status} body=${r.text}`);
+}
+
+async function preflight() {
+  try {
+    const res = await fetch(`${base}/health`);
+    throw new Error(`port ${port} already answers /health (status ${res.status}) — stale listener? aborting to avoid false greens`);
+  } catch (err) {
+    if (err.message.includes('stale listener')) throw err;
+  }
 }
 
 function waitForReady(deadlineMs = 15000) {
@@ -145,7 +190,9 @@ function waitForReady(deadlineMs = 15000) {
   });
 }
 
-const child = spawn(command, { shell: true, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+await preflight();
+
+const child = spawn(command, { cwd: spikeRoot, shell: true, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
 let startupLog = '';
 child.stdout.on('data', (d) => { startupLog += d; });
 child.stderr.on('data', (d) => { startupLog += d; });
@@ -166,8 +213,9 @@ try {
 
 const passed = results.filter((x) => x.pass).length;
 const failed = results.length - passed;
-const summary = { name, command, port, passed, failed, results, startupLog: startupLog.slice(0, 2000) };
-fs.mkdirSync('results', { recursive: true });
-fs.writeFileSync(`results/matrix-${name}.json`, JSON.stringify(summary, null, 2));
+const normalizedCommand = command.replaceAll(spikeRoot, '.');
+const summary = { name, command: normalizedCommand, port, passed, failed, results, startupLog: redact(startupLog).slice(0, 2000) };
+fs.mkdirSync(resultsDir, { recursive: true });
+fs.writeFileSync(path.join(resultsDir, `matrix-${name}.json`), JSON.stringify(summary, null, 2));
 console.log(`\n${name}: ${passed}/${results.length} passed${failed ? ` — ${failed} FAILED` : ''} (exit code of server: ${exited ?? 'killed'})`);
 process.exit(failed ? 1 : 0);

@@ -60,13 +60,14 @@ function verifySession(token) {
   const parts = token.split('.');
   if (parts.length !== 3) return null;
   const [userId, expiresRaw, mac] = parts;
+  if (userId === '') return null;
   const expiresAt = Number(expiresRaw);
   if (!Number.isSafeInteger(expiresAt)) return null;
   const expected = sign(userId, expiresAt);
   const a = Buffer.from(mac);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  if (Date.now() / 1000 > expiresAt) return null;
+  if (Math.floor(Date.now() / 1000) > expiresAt) return null;
   return userId;
 }
 
@@ -75,15 +76,20 @@ function writeJSON(res, status, body) {
   res.end(body);
 }
 
+const MAX_LOGIN_BODY_BYTES = 64 * 1024;
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > 64 * 1024) {
-        reject(new Error('body too large'));
-        req.destroy();
+      if (size > MAX_LOGIN_BODY_BYTES) {
+        const err = new Error('payload too large');
+        err.tooLarge = true;
+        req.removeAllListeners('data');
+        req.on('data', () => {});
+        reject(err);
         return;
       }
       chunks.push(chunk);
@@ -112,8 +118,12 @@ routes.set('POST /api/auth/login', async (req, res) => {
   let body;
   try {
     body = JSON.parse(await readBody(req));
-  } catch {
-    writeJSON(res, 400, '{"error":"malformed json"}');
+  } catch (err) {
+    if (err && err.tooLarge) {
+      writeJSON(res, 413, '{"error":"payload too large"}');
+    } else {
+      writeJSON(res, 400, '{"error":"malformed json"}');
+    }
     return;
   }
   if (body === null || typeof body !== 'object') {

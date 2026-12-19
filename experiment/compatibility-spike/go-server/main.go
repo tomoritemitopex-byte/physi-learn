@@ -87,6 +87,9 @@ func (s SessionSigner) verify(token string) (string, bool) {
 		return "", false
 	}
 	userId, expiresRaw, mac := parts[0], parts[1], parts[2]
+	if userId == "" {
+		return "", false
+	}
 	expiresAt, err := strconv.ParseInt(expiresRaw, 10, 64)
 	if err != nil {
 		return "", false
@@ -120,6 +123,8 @@ func writeJSON(w http.ResponseWriter, status int, body string) {
 	w.WriteHeader(status)
 	w.Write([]byte(body))
 }
+
+const maxLoginBodyBytes = 64 << 10
 
 func main() {
 	fixturesPath := flag.String("fixtures", "", "path to fixtures.json")
@@ -190,13 +195,19 @@ func main() {
 			writeJSON(w, 405, `{"error":"method not allowed"}`)
 			return
 		}
+		r.Body = http.MaxBytesReader(w, r.Body, maxLoginBodyBytes)
 		var body struct {
 			Username string `json:"username"`
 			Password string `json:"password"`
 		}
 		dec := json.NewDecoder(r.Body)
 		if err := dec.Decode(&body); err != nil {
-			writeJSON(w, 400, `{"error":"malformed json"}`)
+			var maxErr *http.MaxBytesError
+			if errors.As(err, &maxErr) {
+				writeJSON(w, 413, `{"error":"payload too large"}`)
+			} else {
+				writeJSON(w, 400, `{"error":"malformed json"}`)
+			}
 			return
 		}
 		userId, ok := userRepo.Verify(body.Username, body.Password)
