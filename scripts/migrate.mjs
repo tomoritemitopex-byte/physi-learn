@@ -1,4 +1,4 @@
-// Applies database/schema.sql idempotently (everything is IF NOT EXISTS)
+// Applies database/001_init.sql onward idempotently (everything is IF NOT EXISTS)
 // and records the applied version. Skips gracefully without DATABASE_URL
 // so CI builds never need a database.
 import { readFileSync } from "node:fs";
