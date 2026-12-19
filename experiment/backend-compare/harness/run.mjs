@@ -4,81 +4,136 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const CONTRACT = readFileSync(`${ROOT}contracts/sample-lesson.json`);
+const CONTRACT_PATH = `${ROOT}contracts/sample-lesson.json`;
 const GO_BIN = process.env.GO_BIN ?? `${ROOT}go-server/server`;
 const NODE_SRV = `${ROOT}node-server/server.mjs`;
 const COLD_STARTS = 30;
+const PASSES = 3;
 const LOAD_REQUESTS = { health: 50, lesson: 45, missing: 5 };
 const READY_TIMEOUT_MS = 10_000;
 const POLL_MS = 5;
+const HEALTH_BODY = '{"status":"ok"}';
 
-const candidates = {
-  go: { cmd: GO_BIN },
-  node: { cmd: process.execPath, args: [NODE_SRV] },
-};
-
-const CONTRACT_PATH = `${ROOT}contracts/sample-lesson.json`;
-
-const readMem = (pid) => {
-  try {
-    const s = readFileSync(`/proc/${pid}/status`, "utf8");
-    const hwm = Number(/VmHWM:\s+(\d+)/.exec(s)?.[1]);
-    const rss = Number(/VmRSS:\s+(\d+)/.exec(s)?.[1]);
-    return { peakKB: hwm || null, rssKB: rss || null };
-  } catch {
-    return { peakKB: null, rssKB: null };
-  }
-};
-
-async function waitReady(pid, port, deadline = Date.now() + READY_TIMEOUT_MS) {
-  const start = performance.now();
-  while (Date.now() < deadline) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(500) });
-      if (r.ok) return { readyMs: performance.now() - start, health: await r.text() };
-    } catch {}
-    await sleep(POLL_MS);
-  }
-  return { readyMs: null, health: null };
-}
+const spawnError = new Map();
 
 function start(candidate, port) {
+  let child;
   if (candidate === "go") {
-    return spawn(candidates.go.cmd, ["-data", CONTRACT_PATH, "-addr", `127.0.0.1:${port}`], { stdio: "ignore" });
+    child = spawn(GO_BIN, ["-data", CONTRACT_PATH, "-addr", `127.0.0.1:${port}`], { stdio: "ignore" });
+  } else {
+    child = spawn(process.execPath, [NODE_SRV], {
+      env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DATA_PATH: CONTRACT_PATH },
+      stdio: "ignore",
+    });
   }
-  const { cmd, args } = candidates[candidate];
-  return spawn(cmd, args, {
-    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DATA_PATH: CONTRACT_PATH },
-    stdio: "ignore",
+  child.on("error", (e) => spawnError.set(child.pid, e));
+  return child;
+}
+
+async function killAndWait(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  await new Promise((resolve) => {
+    const timer = setTimeout(resolve, 2000);
+    child.once("close", () => { clearTimeout(timer); resolve(); });
+    child.kill("SIGKILL");
   });
 }
 
-async function coldStarts(candidate) {
-  const runs = [];
-  for (let i = 0; i < COLD_STARTS; i++) {
-    const port = 19000 + i + (candidate === "go" ? 0 : 500);
-    const child = start(candidate, port);
-    const { readyMs } = await waitReady(child.pid, port);
-    const mem = readMem(child.pid);
-    child.kill("SIGKILL");
-    await sleep(30);
-    runs.push({ readyMs: readyMs === null ? null : Math.round(readyMs * 1000) / 1000, peakRSS_KB: mem.peakKB });
-    if (readyMs === null) { try { child.kill("SIGKILL"); } catch {} }
+function readMem(pid) {
+  try {
+    const s = readFileSync(`/proc/${pid}/status`, "utf8");
+    return {
+      peakKB: Number(/VmHWM:\s+(\d+)/.exec(s)?.[1]) || null,
+      rssKB: Number(/VmRSS:\s+(\d+)/.exec(s)?.[1]) || null,
+    };
+  } catch {
+    return { peakKB: null, rssKB: null };
   }
-  return runs;
+}
+
+async function waitReady(candidate, pid, port, t0, deadline) {
+  while (Date.now() < deadline) {
+    const err = spawnError.get(pid);
+    if (err) throw new Error(`${candidate}: spawn failed: ${err.message}`);
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(500) });
+      if (r.ok) return { readyMs: performance.now() - t0, health: await r.text() };
+    } catch {}
+    await sleep(POLL_MS);
+  }
+  throw new Error(`${candidate}: not ready within ${READY_TIMEOUT_MS} ms (poll ${POLL_MS} ms)`);
+}
+
+const assert = (cond, label, candidate) => {
+  if (!cond) throw new Error(`contract violation [${candidate}]: ${label}`);
+};
+
+async function correctnessGate(candidate, port) {
+  const t0 = performance.now();
+  const child = start(candidate, port);
+  try {
+    const { health } = await waitReady(candidate, child.pid, port, t0, Date.now() + READY_TIMEOUT_MS);
+    assert(health === HEALTH_BODY, "/health body exact", candidate);
+
+    const h = await fetch(`http://127.0.0.1:${port}/health`);
+    assert(h.status === 200, "/health 200", candidate);
+    assert((h.headers.get("content-type") ?? "").includes("application/json"), "/health content-type", candidate);
+
+    const l = await fetch(`http://127.0.0.1:${port}/api/sample-lesson`);
+    assert((l.headers.get("content-type") ?? "").includes("application/json"), "lesson content-type", candidate);
+    assert(Buffer.compare(Buffer.from(await l.arrayBuffer()), CONTRACT) === 0, "lesson byte-identical", candidate);
+
+    const q = await fetch(`http://127.0.0.1:${port}/health?probe=1&x=y`);
+    assert(q.status === 200 && (await q.text()) === HEALTH_BODY, "query string ignored on /health", candidate);
+
+    for (const [path, method] of [["/health", "POST"], ["/api/sample-lesson", "POST"]]) {
+      const m = await fetch(`http://127.0.0.1:${port}${path}`, { method });
+      assert(m.status === 405, `${method} ${path} -> 405`, candidate);
+      assert(m.headers.get("allow") === "GET", `${method} ${path} Allow: GET`, candidate);
+      assert((await m.text()) === '{"error":"method not allowed"}', `${method} ${path} body`, candidate);
+    }
+    const hd = await fetch(`http://127.0.0.1:${port}/api/sample-lesson`, { method: "HEAD" });
+    assert(hd.status === 405 && hd.headers.get("allow") === "GET", "HEAD -> 405 + Allow (body unchecked: RFC 7231 forbids HEAD bodies)", candidate);
+
+    const nf = await fetch(`http://127.0.0.1:${port}/nope`);
+    assert(nf.status === 404 && (await nf.text()) === '{"error":"not found"}', "unknown GET path 404", candidate);
+    const nfp = await fetch(`http://127.0.0.1:${port}/nope`, { method: "POST" });
+    assert(nfp.status === 404, "unknown POST path 404", candidate);
+  } finally {
+    await killAndWait(child);
+  }
+  return { candidate, allContractAssertionsPassed: true };
 }
 
 function percentile(sorted, p) {
   if (!sorted.length) return null;
-  const idx = Math.ceil((p / 100) * sorted.length) - 1;
-  return sorted[Math.max(0, Math.min(sorted.length - 1, idx))];
+  return sorted[Math.max(0, Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1))];
 }
 
-async function load(candidate, port) {
-  const child = start(candidate, port);
-  const { readyMs } = await waitReady(child.pid, port);
-  if (readyMs === null) { child.kill("SIGKILL"); throw new Error(`${candidate}: not ready for load phase`); }
-  const idle = readMem(child.pid);
+async function coldStarts(candidate, passIndex) {
+  const runs = [];
+  for (let i = 0; i < COLD_STARTS; i++) {
+    const port = 21000 + passIndex * 1000 + i + (candidate === "go" ? 0 : 500);
+    const t0 = performance.now();
+    const child = start(candidate, port);
+    let mem = { peakKB: null, rssKB: null };
+    try {
+      await waitReady(candidate, child.pid, port, t0, Date.now() + READY_TIMEOUT_MS);
+      mem = readMem(child.pid);
+    } finally {
+      await killAndWait(child);
+    }
+    runs.push({ readyMs: Math.round((performance.now() - t0) * 1000) / 1000, peakRSS_KB: mem.peakKB });
+    await sleep(20);
+  }
+  return runs;
+}
+
+async function loadPhase(candidate, port) {
   const t0 = performance.now();
+  const child = start(candidate, port);
+  await waitReady(candidate, child.pid, port, t0, Date.now() + READY_TIMEOUT_MS);
+  const idle = readMem(child.pid);
   const statuses = [];
   const plan = [
     ...Array(LOAD_REQUESTS.health).fill("/health"),
@@ -96,67 +151,95 @@ async function load(candidate, port) {
   }
   const wallMs = performance.now() - t0;
   const peak = readMem(child.pid);
-  child.kill("SIGKILL");
-  await sleep(30);
+  await killAndWait(child);
   const count = (s) => statuses.filter((x) => x === s).length;
   return {
+    label: "sequential localhost wall-clock throughput of tiny payloads; NOT latency or load scalability",
     requests: statuses.length,
     http200: count(200),
     http404: count(404),
     transportErrors: count(0),
     wallMs: Math.round(wallMs * 1000) / 1000,
     idleRSS_KB: idle.rssKB,
-    idlePeakRSS_KB: idle.peakKB,
     postLoadPeakRSS_KB: peak.peakKB,
   };
 }
 
-async function correctness(candidate, port) {
-  const child = start(candidate, port);
-  const { readyMs } = await waitReady(child.pid, port);
-  if (readyMs === null) { child.kill("SIGKILL"); throw new Error(`${candidate}: never became ready`); }
-  const health = await (await fetch(`http://127.0.0.1:${port}/health`)).text();
-  const lesson = await (await fetch(`http://127.0.0.1:${port}/api/sample-lesson`)).arrayBuffer();
-  const missing = await fetch(`http://127.0.0.1:${port}/nope`);
-  const body404 = await missing.text();
-  child.kill("SIGKILL");
-  await sleep(30);
-  return {
-    healthOk: health === '{"status":"ok"}',
-    lessonByteIdentical: Buffer.compare(Buffer.from(lesson), CONTRACT) === 0,
-    unknownPathStatus: missing.status,
-    note: "404 bodies are candidate-specific; the contract fixes only /health and /api/sample-lesson",
+async function measureCandidate(candidate, passIndex, basePort) {
+  const correctness = await correctnessGate(candidate, basePort);
+  const coldStartsRuns = await coldStarts(candidate, passIndex);
+  const ready = coldStartsRuns.map((r) => r.readyMs).sort((a, b) => a - b);
+  const readiness = {
+    n: COLD_STARTS,
+    minMs: ready[0], p50Ms: percentile(ready, 50), p95Ms: percentile(ready, 95), maxMs: ready[ready.length - 1],
+    method: "monotonic clock started immediately before spawn(); spawn-to-first-200; 5 ms poll interval bounds resolution",
   };
+  const load = await loadPhase(candidate, basePort + 900);
+  return { correctness, readiness, coldStarts: coldStartsRuns, load };
 }
 
-const results = { environment: {
+const environment = {
   go: process.env.GO_VERSION, node: process.version,
   platform: `${process.platform} ${process.arch}`,
-  cpu: process.env.CPU_MODEL, cores: process.env.CORES,
-  memoryMB: process.env.MEM_MB,
-  sandbox: "shared virtualized CI sandbox; absolute numbers are environment-bound",
-}, candidates: {} };
-
-for (const [name, port] of [["go", 18501], ["node", 18502]]) {
-  const c = { correctness: await correctness(name, port) };
-  c.coldStarts = await coldStarts(name);
-  const ready = c.coldStarts.map((r) => r.readyMs).filter((x) => x !== null).sort((a, b) => a - b);
-  const failed = c.coldStarts.filter((r) => r.readyMs === null).length;
-  c.readiness = {
-    n: COLD_STARTS, failedToStart: failed,
-    minMs: ready[0] ?? null, p50Ms: percentile(ready, 50), p95Ms: percentile(ready, 95),
-    maxMs: ready[ready.length - 1] ?? null,
-    method: "nearest-rank on sorted spawn-to-first-200 times",
-  };
-  c.load = await load(name, port + 100);
-  results.candidates[name] = c;
-}
-
-results.artifacts = {
-  goBinaryBytes: (() => { try { return statSync(GO_BIN).size; } catch { return null; } })(),
-  nodeServerBytes: statSync(NODE_SRV).size,
-  note: "node needs no build step; go binary is statically linked (go build)",
+  cpu: process.env.CPU_MODEL, cores: process.env.CORES, memoryMB: process.env.MEM_MB,
+  sandbox: "shared virtualized sandbox; absolute numbers environment-bound; only same-run comparisons meaningful",
+  contract: "GET-only routes; non-GET on known paths -> 405 + Allow: GET; unknown paths -> 404; query strings ignored; bodies byte-fixed",
 };
 
-writeFileSync(`${ROOT}results/results.json`, JSON.stringify(results, null, 2));
-console.log(JSON.stringify(results, null, 2));
+const passes = [];
+for (let p = 0; p < PASSES; p++) {
+  const order = p % 2 === 0 ? ["go", "node"] : ["node", "go"];
+  const basePort = 22000 + p * 5000;
+  const passResults = {};
+  for (const candidate of order) {
+    passResults[candidate] = await measureCandidate(candidate, p, basePort);
+  }
+  passes.push({ passIndex: p, order, candidates: passResults });
+  console.error(`pass ${p + 1}/${PASSES} done (order: ${order.join(" -> ")})`);
+}
+
+const summarize = (key) => ({
+  go: passes.map((p) => p.candidates.go[key]),
+  node: passes.map((p) => p.candidates.node[key]),
+});
+const readinessVariance = {};
+for (const stat of ["p50Ms", "p95Ms"]) {
+  readinessVariance[stat] = {
+    go: passes.map((p) => p.candidates.go.readiness[stat]),
+    node: passes.map((p) => p.candidates.node.readiness[stat]),
+    spread: {
+      go: Math.max(...passes.map((p) => p.candidates.go.readiness[stat])) - Math.min(...passes.map((p) => p.candidates.go.readiness[stat])),
+      node: Math.max(...passes.map((p) => p.candidates.node.readiness[stat])) - Math.min(...passes.map((p) => p.candidates.node.readiness[stat])),
+    },
+  };
+}
+const memoryVariance = {
+  goIdleRSS_KB: passes.map((p) => p.candidates.go.load.idleRSS_KB),
+  nodeIdleRSS_KB: passes.map((p) => p.candidates.node.load.idleRSS_KB),
+  goPeakKB: passes.map((p) => p.candidates.go.load.postLoadPeakRSS_KB),
+  nodePeakKB: passes.map((p) => p.candidates.node.load.postLoadPeakRSS_KB),
+};
+
+const results = {
+  methodologyVersion: 2,
+  correctionsApplied: [
+    "contract parity: GET-only, 405+Allow on known paths, 404 on unknown paths, query strings ignored, byte-fixed bodies",
+    "correctness is a hard gate: any assertion failure aborts before timing",
+    "monotonic clock starts immediately before spawn()",
+    "candidate order alternates across passes; variance recorded",
+    "ReadHeaderTimeout/headersTimeout set to 5s; children reaped via close events; spawn errors surfaced",
+    "load phase labeled as sequential localhost wall-clock throughput, not latency or load scalability",
+  ],
+  environment,
+  readinessVariance,
+  memoryVariance,
+  passes,
+  artifacts: {
+    goBinaryBytes: statSync(GO_BIN).size,
+    nodeServerBytes: statSync(NODE_SRV).size,
+    note: "node needs no build step; go binary is statically linked (go build); binaries not committed",
+  },
+};
+
+writeFileSync(`${ROOT}results/results-methodology-rerun.json`, JSON.stringify(results, null, 2));
+console.log(JSON.stringify({ readinessVariance, memoryVariance, artifacts: results.artifacts }, null, 2));
