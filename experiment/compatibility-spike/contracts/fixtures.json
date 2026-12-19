@@ -1,0 +1,25 @@
+{
+  "_readme": "Entirely synthetic. The HMAC key below is a FAKE key committed on purpose for deterministic tests. The password hash scheme (sha256(salt + ':' + password)) is DEMO-GRADE and explicitly not production auth.",
+  "fake_hmac_key_hex": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+  "session_cookie": "spike_session",
+  "session_ttl_seconds": 3600,
+  "users": [
+    {
+      "userId": "student-a",
+      "salt": "saltha1",
+      "password_hash_hex_algo": "sha256(salt+':'+password)",
+      "password_hash_hex": "488f278d27f4e78d9832c11414595c1ecff7e38f900f56468716ccee939b09f7"
+    },
+    {
+      "userId": "student-b",
+      "salt": "salthb2",
+      "password_hash_hex_algo": "sha256(salt+':'+password)",
+      "password_hash_hex": "06851bc9f194509bd77aee1c6e998e08ade07b56a672f85b48f7e04240d820d3"
+    }
+  ],
+  "lesson": {
+    "slug": "sample-circuit-reasoning",
+    "title": "Why does a lamp get dimmer when resistance increases?",
+    "topic": "Physics · Circuits"
+  }
+}
