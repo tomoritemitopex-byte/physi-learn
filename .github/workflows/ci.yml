@@ -108,7 +108,7 @@ jobs:
           ready=0
           status=none
           for i in $(seq 1 30); do
-            status=$(curl --silent --output /tmp/physi-try.html --write-out '%{http_code}' "<scrubbed-url-domain>" || true)
+            status=$(curl --silent --output /tmp/physi-try.html --write-out '%{http_code}' "http://127.0.0.1:${PORT}/try" || true)
             if [ "$status" = '200' ]; then
               ready=1
               break
