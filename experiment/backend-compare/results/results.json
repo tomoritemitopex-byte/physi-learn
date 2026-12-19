@@ -1,0 +1,316 @@
+{
+  "environment": {
+    "go": "go1.27.4",
+    "node": "v22.24.0",
+    "platform": "linux x64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.30GHz",
+    "cores": "5",
+    "memoryMB": "6064",
+    "sandbox": "shared virtualized CI sandbox; absolute numbers are environment-bound"
+  },
+  "candidates": {
+    "go": {
+      "correctness": {
+        "healthOk": true,
+        "lessonByteIdentical": true,
+        "unknownPathStatus": 404,
+        "note": "404 bodies are candidate-specific; the contract fixes only /health and /api/sample-lesson"
+      },
+      "coldStarts": [
+        {
+          "readyMs": 14.9,
+          "peakRSS_KB": 6952
+        },
+        {
+          "readyMs": 12.989,
+          "peakRSS_KB": 6956
+        },
+        {
+          "readyMs": 13.604,
+          "peakRSS_KB": 7032
+        },
+        {
+          "readyMs": 12.881,
+          "peakRSS_KB": 7056
+        },
+        {
+          "readyMs": 12.918,
+          "peakRSS_KB": 7028
+        },
+        {
+          "readyMs": 12.357,
+          "peakRSS_KB": 6944
+        },
+        {
+          "readyMs": 12.442,
+          "peakRSS_KB": 6844
+        },
+        {
+          "readyMs": 12.304,
+          "peakRSS_KB": 6808
+        },
+        {
+          "readyMs": 12.292,
+          "peakRSS_KB": 7028
+        },
+        {
+          "readyMs": 12.129,
+          "peakRSS_KB": 6928
+        },
+        {
+          "readyMs": 12.273,
+          "peakRSS_KB": 6780
+        },
+        {
+          "readyMs": 12.762,
+          "peakRSS_KB": 7032
+        },
+        {
+          "readyMs": 11.607,
+          "peakRSS_KB": 7028
+        },
+        {
+          "readyMs": 12.788,
+          "peakRSS_KB": 7056
+        },
+        {
+          "readyMs": 13.429,
+          "peakRSS_KB": 6732
+        },
+        {
+          "readyMs": 11.618,
+          "peakRSS_KB": 6888
+        },
+        {
+          "readyMs": 12.371,
+          "peakRSS_KB": 7012
+        },
+        {
+          "readyMs": 12.292,
+          "peakRSS_KB": 6984
+        },
+        {
+          "readyMs": 12.303,
+          "peakRSS_KB": 7036
+        },
+        {
+          "readyMs": 11.964,
+          "peakRSS_KB": 6928
+        },
+        {
+          "readyMs": 12.292,
+          "peakRSS_KB": 6896
+        },
+        {
+          "readyMs": 12.266,
+          "peakRSS_KB": 6928
+        },
+        {
+          "readyMs": 12.176,
+          "peakRSS_KB": 6856
+        },
+        {
+          "readyMs": 11.296,
+          "peakRSS_KB": 7032
+        },
+        {
+          "readyMs": 11.273,
+          "peakRSS_KB": 6960
+        },
+        {
+          "readyMs": 12.48,
+          "peakRSS_KB": 6956
+        },
+        {
+          "readyMs": 12.625,
+          "peakRSS_KB": 7004
+        },
+        {
+          "readyMs": 12.322,
+          "peakRSS_KB": 6928
+        },
+        {
+          "readyMs": 12.443,
+          "peakRSS_KB": 7056
+        },
+        {
+          "readyMs": 12.283,
+          "peakRSS_KB": 6920
+        }
+      ],
+      "readiness": {
+        "n": 30,
+        "failedToStart": 0,
+        "minMs": 11.273,
+        "p50Ms": 12.304,
+        "p95Ms": 13.604,
+        "maxMs": 14.9,
+        "method": "nearest-rank on sorted spawn-to-first-200 times"
+      },
+      "load": {
+        "requests": 100,
+        "http200": 95,
+        "http404": 5,
+        "transportErrors": 0,
+        "wallMs": 48.626,
+        "idleRSS_KB": 7040,
+        "idlePeakRSS_KB": 7040,
+        "postLoadPeakRSS_KB": 7476
+      }
+    },
+    "node": {
+      "correctness": {
+        "healthOk": true,
+        "lessonByteIdentical": true,
+        "unknownPathStatus": 404,
+        "note": "404 bodies are candidate-specific; the contract fixes only /health and /api/sample-lesson"
+      },
+      "coldStarts": [
+        {
+          "readyMs": 130.088,
+          "peakRSS_KB": 48248
+        },
+        {
+          "readyMs": 127.527,
+          "peakRSS_KB": 48592
+        },
+        {
+          "readyMs": 139.403,
+          "peakRSS_KB": 48564
+        },
+        {
+          "readyMs": 120.382,
+          "peakRSS_KB": 48660
+        },
+        {
+          "readyMs": 122.164,
+          "peakRSS_KB": 48692
+        },
+        {
+          "readyMs": 122.212,
+          "peakRSS_KB": 48524
+        },
+        {
+          "readyMs": 118.32,
+          "peakRSS_KB": 48692
+        },
+        {
+          "readyMs": 121.485,
+          "peakRSS_KB": 48608
+        },
+        {
+          "readyMs": 125.367,
+          "peakRSS_KB": 48484
+        },
+        {
+          "readyMs": 114.462,
+          "peakRSS_KB": 48640
+        },
+        {
+          "readyMs": 147.014,
+          "peakRSS_KB": 48512
+        },
+        {
+          "readyMs": 124.438,
+          "peakRSS_KB": 48416
+        },
+        {
+          "readyMs": 116.993,
+          "peakRSS_KB": 48532
+        },
+        {
+          "readyMs": 118.42,
+          "peakRSS_KB": 48548
+        },
+        {
+          "readyMs": 125.366,
+          "peakRSS_KB": 48308
+        },
+        {
+          "readyMs": 113.74,
+          "peakRSS_KB": 48560
+        },
+        {
+          "readyMs": 117.879,
+          "peakRSS_KB": 48532
+        },
+        {
+          "readyMs": 128.017,
+          "peakRSS_KB": 48608
+        },
+        {
+          "readyMs": 122.32,
+          "peakRSS_KB": 48700
+        },
+        {
+          "readyMs": 115.66,
+          "peakRSS_KB": 48472
+        },
+        {
+          "readyMs": 141.175,
+          "peakRSS_KB": 48552
+        },
+        {
+          "readyMs": 123.716,
+          "peakRSS_KB": 48356
+        },
+        {
+          "readyMs": 122.174,
+          "peakRSS_KB": 48516
+        },
+        {
+          "readyMs": 116.024,
+          "peakRSS_KB": 48452
+        },
+        {
+          "readyMs": 131.565,
+          "peakRSS_KB": 48400
+        },
+        {
+          "readyMs": 118.789,
+          "peakRSS_KB": 48464
+        },
+        {
+          "readyMs": 126.775,
+          "peakRSS_KB": 48460
+        },
+        {
+          "readyMs": 124.732,
+          "peakRSS_KB": 48540
+        },
+        {
+          "readyMs": 122.372,
+          "peakRSS_KB": 48652
+        },
+        {
+          "readyMs": 121.331,
+          "peakRSS_KB": 48348
+        }
+      ],
+      "readiness": {
+        "n": 30,
+        "failedToStart": 0,
+        "minMs": 113.74,
+        "p50Ms": 122.212,
+        "p95Ms": 141.175,
+        "maxMs": 147.014,
+        "method": "nearest-rank on sorted spawn-to-first-200 times"
+      },
+      "load": {
+        "requests": 100,
+        "http200": 95,
+        "http404": 5,
+        "transportErrors": 0,
+        "wallMs": 46.442,
+        "idleRSS_KB": 48504,
+        "idlePeakRSS_KB": 48504,
+        "postLoadPeakRSS_KB": 55500
+      }
+    }
+  },
+  "artifacts": {
+    "goBinaryBytes": 8735364,
+    "nodeServerBytes": 802,
+    "note": "node needs no build step; go binary is statically linked (go build)"
+  }
+}

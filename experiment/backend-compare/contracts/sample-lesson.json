@@ -1,0 +1,11 @@
+{
+  "slug": "sample-circuit-reasoning",
+  "title": "Why does a lamp get dimmer when resistance increases?",
+  "topic": "Physics · Circuits",
+  "stages": ["Understand", "Explore", "Check", "Review"],
+  "understand_md": "Imagine a battery pushing electric charge through a lamp. The battery provides a potential difference (voltage), while the circuit's resistance limits the current.\n\nFor a simple resistor at constant voltage, Ohm's law says current = voltage divided by resistance (I = V / R). So increasing resistance while holding voltage fixed reduces current. A real lamp can behave differently because its filament heats up; this is a simplified classroom model.",
+  "explore_md": "Worked example: A 6 V ideal battery drives a circuit with 3 ohms of total resistance. The current is 6 / 3 = 2 A. Suppose total resistance rises to 6 ohms while voltage stays 6 V. The new current is 6 / 6 = 1 A.\n\nTry it yourself: If the resistance rises to 12 ohms, what is the current?",
+  "check_question": "At a fixed 6 V, total resistance changes from 3 ohms to 6 ohms. Explain what happens to the current, using Ohm's law.",
+  "check_keywords": ["decreases", "halves", "half", "1 a", "1 amp", "one amp", "6 / 6"],
+  "review_md": "Key idea: At constant voltage in an ideal resistive circuit, I = V / R. Doubling resistance halves current. This keyword check is only a reflection prompt, not a proof of understanding."
+}
