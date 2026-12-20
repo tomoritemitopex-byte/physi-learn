@@ -15,8 +15,8 @@ test('explicit consent and server-owned actor are required', () => {
 });
 test('different learners cannot retrieve another learner excerpt', () => {
   const source = make();
-  assert.equal(locateEvidence('learner-b', source, 'What does a noun name?').kind, 'forbidden');
-  assert.equal(locateEvidence('learner-a', source, 'What does a noun name?').kind, 'grounded');
+  assert.equal(locateEvidence('learner-b', source, 'What is a noun?').kind, 'forbidden');
+  assert.equal(locateEvidence('learner-a', source, 'What is a noun?').kind, 'grounded');
 });
 test('grounded evidence cites exact source section; missing answer is honest', () => {
   const source = make();
