@@ -15,7 +15,7 @@ assert.ok(!/^import /m.test(stubbed));
 globalThis.__excerptDomain = domain;
 const compiled = ts.transpileModule(stubbed, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const { POST } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'));
-const origin = 'http://<scrubbed-url-domain>';
+const origin = 'http://localhost:3000';
 const input = { question: 'What is a noun?', excerpt: { consented: true, section: 'GST 111', text: 'A noun names a person, place, or thing.' } };
 const req = (actor = 'learner-a', data = input, requestOrigin = origin) => ({
   actor, url: origin + '/api/grounded-excerpt',
@@ -32,7 +32,7 @@ test('feature disabled by default', { concurrency: false }, async () => {
   try { delete process.env.PHYSI_GROUNDED_EXCERPT; assert.equal((await POST(req())).status, 503); } finally { restore(); }
 });
 test('cross-origin and unconsented excerpts are rejected', { concurrency: false }, async () => {
-  try { process.env.PHYSI_GROUNDED_EXCERPT = 'enabled'; assert.equal((await POST(req('learner-a', input, 'http://<scrubbed-url-domain>'))).status, 403); assert.equal((await POST(req('learner-a', { ...input, excerpt: { ...input.excerpt, consented: false } }))).status, 400); } finally { restore(); }
+  try { process.env.PHYSI_GROUNDED_EXCERPT = 'enabled';     assert.equal((await POST(req('learner-a', input, 'http://evil.example'))).status, 403); assert.equal((await POST(req('learner-a', { ...input, excerpt: { ...input.excerpt, consented: false } }))).status, 400); } finally { restore(); }
 });
 test('returns source evidence or an explicit unsupported result without persistence', { concurrency: false }, async () => {
   try {

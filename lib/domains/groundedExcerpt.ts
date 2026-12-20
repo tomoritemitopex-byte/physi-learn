@@ -15,7 +15,17 @@ const UNSUPPORTED = 'This source does not support an answer to that question.';
 const WORD = /[a-z0-9]+/gi;
 const STOP = new Set(['what','when','where','which','who','why','how','does','do','did','is','are','the','a','an','and','or','to','of','in','on','for','with','from','this','that','it','please','explain','tell','me','about']);
 function terms(text: string): string[] {
-  return [...new Set((text.toLowerCase().match(WORD) ?? []).filter(w => w.length > 2 && !STOP.has(w)))];
+  const words = (text.toLowerCase().match(WORD) ?? []);
+  const found: string[] = [];
+  const seen: Record<string, true> = {};
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w.length > 2 && !STOP.has(w) && !seen[w]) {
+      seen[w] = true;
+      found.push(w);
+    }
+  }
+  return found;
 }
 
 export function validateExcerpt(actor: string, input: unknown): PrivateExcerpt | null {
