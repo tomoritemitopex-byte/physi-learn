@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./learning-template.css";
 
 export const metadata: Metadata = {
   title: "PHYSI Learn",
