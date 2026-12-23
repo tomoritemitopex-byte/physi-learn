@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest a focused improvement to PHYSI Learn
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Learner or administrator need
+      description: What problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe success without prescribing an implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      placeholder: "- [ ] ..."
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and existing behavior
+      description: Note affected routes and any Five Machines considerations from AGENTS.md.
