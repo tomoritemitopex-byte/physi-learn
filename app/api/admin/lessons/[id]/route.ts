@@ -4,13 +4,13 @@ import { deleteLesson, getLessonById, updateLesson } from "@/lib/domains/lessons
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(req: Request, ctx: Ctx) {
   if (!isAdminRequest(req)) {
     return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
   }
-  const lesson = await getLessonById(ctx.params.id);
+  const lesson = await getLessonById((await ctx.params).id);
   if (!lesson) return NextResponse.json({ ok: false, error: "Not found." }, { status: 404 });
   return NextResponse.json({ ok: true, lesson });
 }
@@ -40,7 +40,7 @@ export async function PUT(req: Request, ctx: Ctx) {
   if (body.status === "published" || body.status === "draft") {
     input.status = body.status as string;
   }
-  const lesson = await updateLesson(ctx.params.id, input);
+  const lesson = await updateLesson((await ctx.params).id, input);
   if (!lesson) {
     return NextResponse.json(
       { ok: false, error: "Not found or database is not configured." },
@@ -54,6 +54,6 @@ export async function DELETE(req: Request, ctx: Ctx) {
   if (!isAdminRequest(req)) {
     return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
   }
-  const ok = await deleteLesson(ctx.params.id);
+  const ok = await deleteLesson((await ctx.params).id);
   return NextResponse.json({ ok });
 }
