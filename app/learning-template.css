@@ -32,8 +32,8 @@ h2 { font-size: clamp(2rem, 3.6vw, 3.5rem); line-height: 1.15; letter-spacing: -
 .danger { background: #fff0ef; color: #912e29; border-color: #f0bcb8; }
 .primary:hover { background: #066a64; }
 .secondary:hover { background: #d4eae8; }
-.focus:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #147dc4; outline-offset: 3px; }
-.questionCard .focus:focus-visible { outline-color: #147dc4; }
+.focus:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.questionCard .focus:focus-visible { outline-color: var(--brand); }
 .loop { background: #eaf3f8; border-block: 1px solid var(--border); padding: clamp(64px, 7vw, 100px) clamp(20px, 5vw, 72px); }
 .sectionHeading { max-width: 760px; }
 .stepGrid { max-width: 1280px; margin-inline: auto; gap: 18px; }
