@@ -37,7 +37,7 @@ h2 { font-size: clamp(2rem, 3.6vw, 3.5rem); line-height: 1.15; letter-spacing: -
 .loop { background: #eaf3f8; border-block: 1px solid var(--border); padding: clamp(64px, 7vw, 100px) clamp(20px, 5vw, 72px); }
 .sectionHeading { max-width: 760px; }
 .stepGrid { max-width: 1280px; margin-inline: auto; gap: 18px; }
-.step, .step:nth-child(even) { background: white; color: var(--ink); border: 1px solid var(--border); border-radius: 16px; min-height: 235px; padding: 26px; box-shadow: 0 5px 20px rgba(21,47,76,.04); }
+.step { background: white; color: var(--ink); border: 1px solid var(--border); border-radius: 16px; min-height: 235px; padding: 26px; box-shadow: 0 5px 20px rgba(21,47,76,.04); }
 .stepNumber { display: inline-flex; width: 42px; height: 42px; align-items: center; justify-content: center; border-radius: 12px; background: #e3f5f1; color: #076f67; }
 .step h3 { font-size: 1.4rem; }
 .step p { color: var(--muted); }
