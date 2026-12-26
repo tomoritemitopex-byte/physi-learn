@@ -1,0 +1,33 @@
+name: Kilo GitHub agent
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  kilo:
+    if: |
+      contains(github.event.comment.body, '/kc') ||
+      contains(github.event.comment.body, '/kilo')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run Kilo
+        uses: Kilo-Org/kilocode/github@d196899fa11beb68db81af6a7cb909f3dee94d73
+        with:
+          model: kilo/claude-sonnet-4-20250514
+          kilo_api_key: ${{ secrets.KILO_API_KEY }}
+          kilo_org_id: ${{ secrets.KILO_ORG_ID }}
+          use_github_token: true
+          share: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
