@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
       </div>
     );
   }
-  const token = cookies().get(ADMIN_COOKIE)?.value;
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
   if (!checkSessionToken(token)) {
     redirect("/admin/login");
   }
